@@ -585,6 +585,20 @@ export function App() {
       });
   }
 
+  function handleRetryItemProcessing(itemId: string) {
+    const item = p.project.items.find((entry) => entry.id === itemId);
+    if (!item?.content) return;
+
+    p.updateItemDerivedForms(item.id, undefined, undefined, 'pending');
+    void apiProcessWorkspaceItem(p.project.id, item, item.content)
+      .then((serverState) => {
+        p.mergeWorkspaceState(serverState);
+      })
+      .catch(() => {
+        p.updateItemDerivedForms(item.id, undefined, undefined, 'error');
+      });
+  }
+
   async function handleProjectFileUpload(file: File) {
     const result = await apiIngestFile(file);
     handleFileExtracted(result.label, result.source, result.mimeType, result.fileName, file.size);
@@ -1004,6 +1018,7 @@ export function App() {
             {relatedItem && (
               <div className="sidePanelSectionActions" style={{ marginBottom: 12 }}>
                 <button className="btnGhost btnSm" onClick={() => handleFocusItem(relatedItem.id)}>Open source</button>
+                <button className="btnGhost btnSm" onClick={() => handleRetryItemProcessing(relatedItem.id)}>Retry processing</button>
               </div>
             )}
             <div className="focusModalBody">
@@ -1430,6 +1445,7 @@ export function App() {
       return [
         { label: 'Inspect', onAction: entry.onOpen },
         ...(job?.itemId ? [{ label: 'Open source', onAction: () => handleFocusItem(job.itemId!) }] : []),
+        ...(job?.itemId ? [{ label: 'Retry processing', onAction: () => handleRetryItemProcessing(job.itemId!) }] : []),
       ];
     }
     if (entry.type === 'chat' || entry.type === 'draft' || entry.type === 'live') {
