@@ -6,6 +6,8 @@ import type {
   Project,
   ProjectItem,
   ProjectListEntry,
+  Claim,
+  Artifact,
   ContextRequest,
   ContextPackage,
   ContextPackageEntry,
@@ -85,6 +87,9 @@ export interface WorkspaceProjectWorkspaceApi {
   project: Project;
   thoughtStreams: ThoughtStream[];
   activeThoughtStreamId: string | null;
+  claims: Claim[];
+  artifacts: Artifact[];
+  activeArtifactId: string | null;
   webSearchSessions: WebSearchSession[];
   jobs: WorkspaceJobApi[];
 }
@@ -124,6 +129,53 @@ export async function apiProcessWorkspaceItem(
   if (!res.ok) {
     const err = await res.json().catch(() => ({ detail: 'Workspace item processing failed' })) as { detail?: string };
     throw new Error(err.detail ?? `Workspace item processing error: ${res.status}`);
+  }
+  return res.json() as Promise<WorkspaceStateApi>;
+}
+
+export async function apiExtractWorkspaceClaims(projectId: string): Promise<WorkspaceStateApi> {
+  const res = await fetch(`${API_BASE}/workspace/claims/extract`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ projectId }),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ detail: `Workspace claim extraction error: ${res.status}` }));
+    throw new Error(error.detail ?? `Workspace claim extraction error: ${res.status}`);
+  }
+  return res.json() as Promise<WorkspaceStateApi>;
+}
+
+export async function apiGenerateWorkspaceArtifact(
+  projectId: string,
+  artifactType: string,
+  chatSummary: string,
+): Promise<WorkspaceStateApi> {
+  const res = await fetch(`${API_BASE}/workspace/artifacts/generate`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ projectId, artifactType, chatSummary }),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ detail: `Workspace artifact generation error: ${res.status}` }));
+    throw new Error(error.detail ?? `Workspace artifact generation error: ${res.status}`);
+  }
+  return res.json() as Promise<WorkspaceStateApi>;
+}
+
+export async function apiReviseWorkspaceArtifact(
+  projectId: string,
+  artifactId: string,
+  instruction: string,
+): Promise<WorkspaceStateApi> {
+  const res = await fetch(`${API_BASE}/workspace/artifacts/revise`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ projectId, artifactId, instruction }),
+  });
+  if (!res.ok) {
+    const error = await res.json().catch(() => ({ detail: `Workspace artifact revision error: ${res.status}` }));
+    throw new Error(error.detail ?? `Workspace artifact revision error: ${res.status}`);
   }
   return res.json() as Promise<WorkspaceStateApi>;
 }

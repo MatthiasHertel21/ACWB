@@ -244,10 +244,53 @@ class WorkspaceJobRecord(BaseModel):
     detail: str = ""
 
 
+class WorkspaceClaimEvidenceRef(BaseModel):
+    itemId: str
+    excerpt: str
+
+
+class WorkspaceClaimRelation(BaseModel):
+    targetClaimId: str
+    relationType: str
+
+
+class WorkspaceClaim(BaseModel):
+    id: str
+    text: str
+    type: str
+    reviewState: str
+    evidence: list[WorkspaceClaimEvidenceRef] = Field(default_factory=list)
+    relations: list[WorkspaceClaimRelation] = Field(default_factory=list)
+
+
+class WorkspaceArtifactSection(BaseModel):
+    heading: str
+    body: str
+    basisNotes: list[str] = Field(default_factory=list)
+
+
+class WorkspaceArtifactBasisRef(BaseModel):
+    itemId: Optional[str] = None
+    claimId: Optional[str] = None
+    excerpt: Optional[str] = None
+
+
+class WorkspaceArtifact(BaseModel):
+    id: str
+    type: str
+    title: str
+    sections: list[WorkspaceArtifactSection] = Field(default_factory=list)
+    basis: list[WorkspaceArtifactBasisRef] = Field(default_factory=list)
+    createdAt: str
+
+
 class WorkspaceProjectWorkspace(BaseModel):
     project: WorkspaceProject
     thoughtStreams: list[WorkspaceThoughtStream] = Field(default_factory=list)
     activeThoughtStreamId: Optional[str] = None
+    claims: list[WorkspaceClaim] = Field(default_factory=list)
+    artifacts: list[WorkspaceArtifact] = Field(default_factory=list)
+    activeArtifactId: Optional[str] = None
     webSearchSessions: list[WorkspaceWebSearchSession] = Field(default_factory=list)
     jobs: list[WorkspaceJobRecord] = Field(default_factory=list)
 
@@ -278,6 +321,9 @@ def _default_workspace_state() -> WorkspaceStatePayload:
         project=project,
         thoughtStreams=[stream],
         activeThoughtStreamId=stream.id,
+        claims=[],
+        artifacts=[],
+        activeArtifactId=None,
         webSearchSessions=[],
         jobs=[],
     )
@@ -338,8 +384,26 @@ def _sync_project_list_entry(
         entry.summary = workspace.project.summary
         entry.updatedAt = now
         entry.itemCount = len(workspace.project.items)
+        entry.claimCount = len(workspace.claims)
+        entry.artifactCount = len(workspace.artifacts)
         entry.chatCount = len(workspace.thoughtStreams)
         return
+
+    payload.projectList.append(
+        WorkspaceProjectListEntry(
+            id=workspace.project.id,
+            title=workspace.project.title,
+            status=workspace.project.status,
+            summary=workspace.project.summary,
+            createdAt=now,
+            updatedAt=now,
+            lastOpenedAt=now,
+            itemCount=len(workspace.project.items),
+            claimCount=len(workspace.claims),
+            artifactCount=len(workspace.artifacts),
+            chatCount=len(workspace.thoughtStreams),
+        )
+    )
 
 
 def _upsert_workspace_item(
@@ -388,7 +452,7 @@ def _update_workspace_item_processing(
         return
 
 
-def _create_workspace_job(kind: str, item_id: str, detail: str) -> WorkspaceJobRecord:
+def _create_workspace_job(kind: str, item_id: Optional[str], detail: str) -> WorkspaceJobRecord:
     now = _now_iso()
     return WorkspaceJobRecord(
         id=f"job-{uuid.uuid4()}",
@@ -474,6 +538,9 @@ def get_workspace_state() -> WorkspaceStatePayload:
 def put_workspace_state(payload: WorkspaceStatePayload) -> WorkspaceStatePayload:
     if payload.activeProjectId not in payload.workspacesByProjectId:
         raise HTTPException(status_code=400, detail="activeProjectId must exist in workspacesByProjectId")
+
+    for project_id, workspace in payload.workspacesByProjectId.items():
+        _sync_project_list_entry(payload, project_id, workspace)
 
     return _save_workspace_state(payload)
 
@@ -637,13 +704,12 @@ class ClaimsExtractResponse(BaseModel):
     claims: list[ClaimResult]
 
 
-@app.post("/claims/extract", response_model=ClaimsExtractResponse)
-def claims_extract(req: ClaimsExtractRequest) -> ClaimsExtractResponse:
-    if not req.item_texts:
-        return ClaimsExtractResponse(claims=[])
+def _extract_claims_from_item_texts(item_texts: list[str]) -> list[ClaimResult]:
+    if not item_texts:
+        return []
 
     numbered = "\n\n".join(
-        f"[Item {i}]:\n{text}" for i, text in enumerate(req.item_texts)
+        f"[Item {i}]:\n{text}" for i, text in enumerate(item_texts)
     )
     prompt = (
         "You are an analytical assistant. Extract all notable claims from the project items below.\n\n"
@@ -665,7 +731,7 @@ def claims_extract(req: ClaimsExtractRequest) -> ClaimsExtractResponse:
 
         compressed_numbered = "\n\n".join(
             f"[Item {i}]:\n{text[:1600]}"
-            for i, text in enumerate(req.item_texts[:8])
+            for i, text in enumerate(item_texts[:8])
         )
         fallback_prompt = (
             "You are an analytical assistant. Extract all notable claims from the project items below.\n\n"
@@ -692,10 +758,14 @@ def claims_extract(req: ClaimsExtractRequest) -> ClaimsExtractResponse:
 
     try:
         data = json.loads(_extract_json(raw))
-        claims = [ClaimResult(**c) for c in data.get("claims", [])]
+        return [ClaimResult(**c) for c in data.get("claims", [])]
     except Exception:
-        claims = []
-    return ClaimsExtractResponse(claims=claims)
+        return []
+
+
+@app.post("/claims/extract", response_model=ClaimsExtractResponse)
+def claims_extract(req: ClaimsExtractRequest) -> ClaimsExtractResponse:
+    return ClaimsExtractResponse(claims=_extract_claims_from_item_texts(req.item_texts))
 
 
 # ─────────────────────────────────────────────────────────────────────
@@ -740,8 +810,7 @@ class ArtifactGenerateRequest(BaseModel):
     accepted_claims: list[str] = []
 
 
-@app.post("/artifacts/generate", response_model=ArtifactResult)
-def artifacts_generate(req: ArtifactGenerateRequest) -> ArtifactResult:
+def _generate_artifact_result(req: ArtifactGenerateRequest) -> ArtifactResult:
     section_names = ARTIFACT_SECTIONS.get(req.artifact_type, ARTIFACT_SECTIONS["concept-note"])
     sections_hint = ", ".join(f'"{s}"' for s in section_names)
 
@@ -800,6 +869,11 @@ def artifacts_generate(req: ArtifactGenerateRequest) -> ArtifactResult:
         )
 
 
+@app.post("/artifacts/generate", response_model=ArtifactResult)
+def artifacts_generate(req: ArtifactGenerateRequest) -> ArtifactResult:
+    return _generate_artifact_result(req)
+
+
 # ─────────────────────────────────────────────────────────────────────
 # Artifact revision
 # ─────────────────────────────────────────────────────────────────────
@@ -812,8 +886,7 @@ class ArtifactReviseRequest(BaseModel):
     context_items: list[str] = []
 
 
-@app.post("/artifacts/revise", response_model=ArtifactResult)
-def artifacts_revise(req: ArtifactReviseRequest) -> ArtifactResult:
+def _revise_artifact_result(req: ArtifactReviseRequest) -> ArtifactResult:
     doc_text = "\n\n".join(
         f"## {s.heading}\n{s.body}" for s in req.artifact_sections
     )
@@ -842,6 +915,206 @@ def artifacts_revise(req: ArtifactReviseRequest) -> ArtifactResult:
             sections=[ArtifactSection(heading="Error", body=raw[:500])],
             basis_notes="",
         )
+
+
+@app.post("/artifacts/revise", response_model=ArtifactResult)
+def artifacts_revise(req: ArtifactReviseRequest) -> ArtifactResult:
+    return _revise_artifact_result(req)
+
+
+class WorkspaceClaimsExtractRequest(BaseModel):
+    projectId: str
+
+
+class WorkspaceArtifactGenerateRequest(BaseModel):
+    projectId: str
+    artifactType: str
+    chatSummary: str = ""
+
+
+class WorkspaceArtifactReviseRequest(BaseModel):
+    projectId: str
+    artifactId: str
+    instruction: str
+
+
+def _workspace_or_404(payload: WorkspaceStatePayload, project_id: str) -> WorkspaceProjectWorkspace:
+    workspace = payload.workspacesByProjectId.get(project_id)
+    if workspace is None:
+        raise HTTPException(status_code=404, detail="Project workspace not found")
+    return workspace
+
+
+def _included_workspace_items(workspace: WorkspaceProjectWorkspace) -> list[WorkspaceProjectItem]:
+    return [
+        item
+        for item in workspace.project.items
+        if item.included and ((item.content or "").strip() or item.description.strip())
+    ]
+
+
+def _merge_claim_review_state(
+    existing_claims: list[WorkspaceClaim],
+    next_claims: list[WorkspaceClaim],
+) -> list[WorkspaceClaim]:
+    by_id = {claim.id: claim for claim in existing_claims}
+    by_text = {claim.text: claim for claim in existing_claims}
+    merged: list[WorkspaceClaim] = []
+    for claim in next_claims:
+        previous = by_id.get(claim.id) or by_text.get(claim.text)
+        if previous is None:
+            merged.append(claim)
+            continue
+        merged.append(
+            claim.model_copy(
+                update={
+                    "reviewState": previous.reviewState,
+                    "relations": previous.relations,
+                }
+            )
+        )
+    return merged
+
+
+@app.post("/workspace/claims/extract", response_model=WorkspaceStatePayload)
+def workspace_claims_extract(req: WorkspaceClaimsExtractRequest) -> WorkspaceStatePayload:
+    payload = _load_workspace_state()
+    workspace = _workspace_or_404(payload, req.projectId)
+    included_items = _included_workspace_items(workspace)
+    if not included_items:
+        raise HTTPException(status_code=400, detail="Include at least one source before extracting findings")
+
+    job = _create_workspace_job("extract-claims", None, f"Extracting findings from {len(included_items)} source(s)")
+    _push_workspace_job(workspace, job)
+    _save_workspace_state(payload)
+
+    claim_results = _extract_claims_from_item_texts([
+        f"{item.title}\n\n{item.content or item.description}" for item in included_items
+    ])
+    next_claims: list[WorkspaceClaim] = []
+    for claim in claim_results:
+        evidence: list[WorkspaceClaimEvidenceRef] = []
+        for ref in claim.evidence:
+            if 0 <= ref.item_index < len(included_items):
+                evidence.append(
+                    WorkspaceClaimEvidenceRef(
+                        itemId=included_items[ref.item_index].id,
+                        excerpt=ref.excerpt,
+                    )
+                )
+        next_claims.append(
+            WorkspaceClaim(
+                id=claim.id,
+                text=claim.text,
+                type=claim.type,
+                reviewState="candidate",
+                evidence=evidence,
+                relations=[],
+            )
+        )
+
+    workspace.claims = _merge_claim_review_state(workspace.claims, next_claims)
+    _update_workspace_job(workspace, job.id, status="completed", detail=f"Extracted {len(workspace.claims)} finding(s)")
+    _sync_project_list_entry(payload, req.projectId, workspace)
+    return _save_workspace_state(payload)
+
+
+@app.post("/workspace/artifacts/generate", response_model=WorkspaceStatePayload)
+def workspace_artifacts_generate(req: WorkspaceArtifactGenerateRequest) -> WorkspaceStatePayload:
+    payload = _load_workspace_state()
+    workspace = _workspace_or_404(payload, req.projectId)
+    included_items = _included_workspace_items(workspace)
+    if not included_items:
+        raise HTTPException(status_code=400, detail="Include at least one source before creating a draft")
+
+    accepted_claims = [claim.text for claim in workspace.claims if claim.reviewState == "accepted"]
+    job = _create_workspace_job("generate-artifact", None, f"Generating {req.artifactType} draft")
+    _push_workspace_job(workspace, job)
+    _save_workspace_state(payload)
+
+    result = _generate_artifact_result(
+        ArtifactGenerateRequest(
+            artifact_type=req.artifactType,
+            chat_summary=req.chatSummary,
+            context_items=[item.content or item.description for item in included_items],
+            accepted_claims=accepted_claims,
+        )
+    )
+    now = _now_iso()
+    artifact = WorkspaceArtifact(
+        id=f"artifact-{uuid.uuid4()}",
+        type=req.artifactType,
+        title=result.title,
+        sections=[
+            WorkspaceArtifactSection(
+                heading=section.heading,
+                body=section.body,
+                basisNotes=section.basis_notes,
+            )
+            for section in result.sections
+        ],
+        basis=[WorkspaceArtifactBasisRef(excerpt=note) for note in result.basis_notes],
+        createdAt=now,
+    )
+    workspace.artifacts.append(artifact)
+    workspace.activeArtifactId = artifact.id
+    _update_workspace_job(workspace, job.id, status="completed", detail=f"Created draft \"{artifact.title}\"")
+    _sync_project_list_entry(payload, req.projectId, workspace)
+    return _save_workspace_state(payload)
+
+
+@app.post("/workspace/artifacts/revise", response_model=WorkspaceStatePayload)
+def workspace_artifacts_revise(req: WorkspaceArtifactReviseRequest) -> WorkspaceStatePayload:
+    payload = _load_workspace_state()
+    workspace = _workspace_or_404(payload, req.projectId)
+    included_items = _included_workspace_items(workspace)
+    artifact = next((entry for entry in workspace.artifacts if entry.id == req.artifactId), None)
+    if artifact is None:
+        raise HTTPException(status_code=404, detail="Artifact not found")
+
+    job = _create_workspace_job("revise-artifact", None, f"Revising draft \"{artifact.title}\"")
+    _push_workspace_job(workspace, job)
+    _save_workspace_state(payload)
+
+    result = _revise_artifact_result(
+        ArtifactReviseRequest(
+            artifact_title=artifact.title,
+            artifact_sections=[
+                ArtifactSection(
+                    heading=section.heading,
+                    body=section.body,
+                    basis_notes=section.basisNotes,
+                )
+                for section in artifact.sections
+            ],
+            artifact_type=artifact.type,
+            instruction=req.instruction,
+            context_items=[item.content or item.description for item in included_items],
+        )
+    )
+    for index, current in enumerate(workspace.artifacts):
+        if current.id != artifact.id:
+            continue
+        workspace.artifacts[index] = current.model_copy(
+            update={
+                "title": result.title,
+                "sections": [
+                    WorkspaceArtifactSection(
+                        heading=section.heading,
+                        body=section.body,
+                        basisNotes=section.basis_notes,
+                    )
+                    for section in result.sections
+                ],
+                "basis": [WorkspaceArtifactBasisRef(excerpt=note) for note in result.basis_notes],
+            }
+        )
+        workspace.activeArtifactId = current.id
+        break
+
+    _update_workspace_job(workspace, job.id, status="completed", detail=f"Revised draft \"{result.title}\"")
+    _sync_project_list_entry(payload, req.projectId, workspace)
+    return _save_workspace_state(payload)
 
 
 # ═══════════════════════════════════════════════════════════════════════════

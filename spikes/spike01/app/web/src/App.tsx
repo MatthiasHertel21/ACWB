@@ -4,14 +4,16 @@ import { LLMConfigBar } from './components/LLMConfigBar';
 import { ChatPanel } from './components/ChatPanel';
 import { ArtifactsPanel } from './components/ArtifactsPanel';
 import { WebSearchPanel } from './components/WebSearchPanel';
-import type { ArtifactType, Claim, ClaimReviewState, ClaimType, LLMConfig, ProjectItem, ThoughtTurn } from './types';
+import type { ArtifactType, LLMConfig, ProjectItem, ThoughtTurn } from './types';
 import {
   apiSendChat,
   apiResolveContext,
   apiSummarizeStream,
-  apiExtractClaims,
+  apiExtractWorkspaceClaims,
+  apiGenerateWorkspaceArtifact,
   apiIngestFile,
   apiProcessWorkspaceItem,
+  apiReviseWorkspaceArtifact,
   apiSearchWeb,
   apiFetchWebResults,
   apiAttachWebResults,
@@ -174,28 +176,6 @@ function getProjectActivityTimestamp(updatedAt?: string, lastOpenedAt?: string) 
     updatedAt ? new Date(updatedAt).getTime() : 0,
     lastOpenedAt ? new Date(lastOpenedAt).getTime() : 0,
   );
-}
-
-function toClaimType(raw: string): ClaimType {
-  const valid: ClaimType[] = ['requirement', 'decision', 'assumption', 'risk', 'open-question'];
-  return valid.includes(raw as ClaimType) ? (raw as ClaimType) : 'assumption';
-}
-
-function convertRawClaims(
-  rawClaims: Array<{ id: string; text: string; type: string; evidence: Array<{ item_index: number; excerpt: string }> }>,
-  items: ProjectItem[],
-): Claim[] {
-  return rawClaims.map((claim) => ({
-    id: claim.id,
-    text: claim.text,
-    type: toClaimType(claim.type),
-    reviewState: 'candidate' as ClaimReviewState,
-    evidence: claim.evidence.map((evidence) => ({
-      itemId: items[evidence.item_index]?.id ?? '',
-      excerpt: evidence.excerpt,
-    })),
-    relations: [],
-  }));
 }
 
 export function App() {
@@ -639,15 +619,37 @@ export function App() {
     setFindingsExtracting(true);
     setFindingsError(null);
     try {
-      const texts = p.includedItems.map((item) => `${item.title}\n\n${item.content ?? item.description}`);
-      const rawClaims = await apiExtractClaims(texts);
-      p.setClaims(convertRawClaims(rawClaims, p.includedItems));
+      const serverState = await apiExtractWorkspaceClaims(p.project.id);
+      p.mergeWorkspaceState(serverState);
       setObjectTypeFilter('finding');
     } catch (error) {
       setFindingsError(error instanceof Error ? error.message : 'Extraction failed');
     } finally {
       setFindingsExtracting(false);
     }
+  }
+
+  async function handleGenerateDraft(artifactType: ArtifactType, chatSummary: string) {
+    const serverState = await apiGenerateWorkspaceArtifact(p.project.id, artifactType, chatSummary);
+    p.mergeWorkspaceState(serverState);
+    const workspace = serverState.workspacesByProjectId[p.project.id];
+    const artifact = workspace?.artifacts.find((entry) => entry.id === workspace.activeArtifactId) ?? null;
+    if (artifact) {
+      setFocusTarget({ kind: 'draft', id: artifact.id, label: artifact.title });
+    }
+    setMainPaneMode('draft');
+    setObjectTypeFilter('draft');
+  }
+
+  async function handleReviseDraft(artifactId: string, instruction: string) {
+    const serverState = await apiReviseWorkspaceArtifact(p.project.id, artifactId, instruction);
+    p.mergeWorkspaceState(serverState);
+    const workspace = serverState.workspacesByProjectId[p.project.id];
+    const artifact = workspace?.artifacts.find((entry) => entry.id === artifactId) ?? null;
+    if (artifact) {
+      setFocusTarget({ kind: 'draft', id: artifact.id, label: artifact.title });
+    }
+    setMainPaneMode('draft');
   }
 
   function handleFocusItem(itemId: string) {
@@ -1775,10 +1777,8 @@ export function App() {
                   activeArtifact={p.activeArtifact}
                   chatHistory={p.chatHistory}
                   includedItemTitles={p.includedItemTitles}
-                  includedItemTexts={[...p.includedItemTexts, ...attachedLiveTexts]}
-                  acceptedClaimTexts={p.acceptedClaims.map((c) => c.text)}
-                  onAddArtifact={p.addArtifact}
-                  onUpdateArtifact={p.updateArtifact}
+                  onGenerateArtifact={handleGenerateDraft}
+                  onReviseArtifact={handleReviseDraft}
                   onSetActiveArtifactId={p.setActiveArtifactId}
                   selectedType={draftTypePreference}
                   onSelectType={setDraftTypePreference}
