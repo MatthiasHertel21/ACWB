@@ -599,6 +599,17 @@ export function App() {
       });
   }
 
+  function getLatestJobForItem(itemId: string) {
+    let latestJob = null as (typeof p.jobs)[number] | null;
+    for (const job of p.jobs) {
+      if (job.itemId !== itemId) continue;
+      if (!latestJob || job.updatedAt > latestJob.updatedAt) {
+        latestJob = job;
+      }
+    }
+    return latestJob;
+  }
+
   async function handleProjectFileUpload(file: File) {
     const result = await apiIngestFile(file);
     handleFileExtracted(result.label, result.source, result.mimeType, result.fileName, file.size);
@@ -858,6 +869,7 @@ export function App() {
     if (!focusTarget || focusTarget.kind === 'chat') return null;
 
     if (focusedItem) {
+      const latestJob = getLatestJobForItem(focusedItem.id);
       return (
         <div className="modalOverlay" onClick={clearFocus}>
           <section className="settingsModal focusSourceModal" onClick={(event) => event.stopPropagation()}>
@@ -872,6 +884,11 @@ export function App() {
               <span className="badge">{focusedItem.type}</span>
               <span className="muted">{focusedItem.mimeType ?? 'text/plain'}</span>
               <span className="muted">{formatBytes(focusedItem.byteSize)}</span>
+              {latestJob && <span className="muted">{latestJob.kind} · {latestJob.status}</span>}
+            </div>
+            <div className="sidePanelSectionActions" style={{ marginBottom: 12 }}>
+              {latestJob && <button className="btnGhost btnSm" onClick={() => handleFocusJob(latestJob.id)}>Open latest job</button>}
+              {focusedItem.content && <button className="btnGhost btnSm" onClick={() => handleRetryItemProcessing(focusedItem.id)}>Retry processing</button>}
             </div>
             <pre className="focusSourceBody">{focusedItem.content ?? focusedItem.description}</pre>
           </section>
@@ -1331,7 +1348,7 @@ export function App() {
       onOpen: () => handleOpenChat(stream.id),
     })),
     ...p.project.items.map((item) => {
-      const latestJob = p.jobs.find((job) => job.itemId === item.id);
+      const latestJob = getLatestJobForItem(item.id);
       return {
       id: item.id,
       type: 'source' as const,
