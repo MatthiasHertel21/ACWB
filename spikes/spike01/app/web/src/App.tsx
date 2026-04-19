@@ -554,6 +554,9 @@ export function App() {
     byteSize?: number,
   ) {
     const item = p.addFileItem(label, source, { mimeType, fileName, byteSize });
+    setSourceUploadError(null);
+    setObjectFilterText('');
+    setObjectTypeFilter('source');
     p.updateItemDerivedForms(item.id, undefined, undefined, 'pending');
 
     void apiProcessWorkspaceItem(p.project.id, item, source)
@@ -855,8 +858,10 @@ export function App() {
     const sharedProjectId = readSharedProjectId();
     if (!sharedProjectId) return;
     const sharedProjectExists = p.projectList.some((project) => project.id === sharedProjectId);
-    if (!sharedProjectExists || sharedProjectId === p.project.id) return;
-    p.switchProject(sharedProjectId);
+    if (!sharedProjectExists) return;
+    if (sharedProjectId !== p.project.id) {
+      p.switchProject(sharedProjectId);
+    }
     setProjectOpen(true);
   }, [p.project.id, p.projectList, p]);
 
