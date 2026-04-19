@@ -4,6 +4,7 @@
 
 import type {
   Project,
+  ProjectItem,
   ProjectListEntry,
   ContextRequest,
   ContextPackage,
@@ -107,6 +108,23 @@ export async function apiPutWorkspaceState(state: WorkspaceStateApi): Promise<Wo
     body: JSON.stringify(state),
   });
   if (!res.ok) throw new Error(`Workspace state save error: ${res.status}`);
+  return res.json() as Promise<WorkspaceStateApi>;
+}
+
+export async function apiProcessWorkspaceItem(
+  projectId: string,
+  item: ProjectItem,
+  sourceText: string,
+): Promise<WorkspaceStateApi> {
+  const res = await fetch(`${API_BASE}/workspace/items/process`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ projectId, item, sourceText }),
+  });
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({ detail: 'Workspace item processing failed' })) as { detail?: string };
+    throw new Error(err.detail ?? `Workspace item processing error: ${res.status}`);
+  }
   return res.json() as Promise<WorkspaceStateApi>;
 }
 

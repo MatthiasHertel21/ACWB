@@ -320,6 +320,111 @@ def _save_workspace_state(payload: WorkspaceStatePayload) -> WorkspaceStatePaylo
     return payload
 
 
+def _now_iso() -> str:
+    return __import__("datetime").datetime.utcnow().replace(microsecond=0).isoformat() + "Z"
+
+
+def _sync_project_list_entry(
+    payload: WorkspaceStatePayload,
+    project_id: str,
+    workspace: WorkspaceProjectWorkspace,
+) -> None:
+    now = _now_iso()
+    for entry in payload.projectList:
+        if entry.id != project_id:
+            continue
+        entry.title = workspace.project.title
+        entry.status = workspace.project.status
+        entry.summary = workspace.project.summary
+        entry.updatedAt = now
+        entry.itemCount = len(workspace.project.items)
+        entry.chatCount = len(workspace.thoughtStreams)
+        return
+
+
+def _upsert_workspace_item(
+    workspace: WorkspaceProjectWorkspace,
+    item: WorkspaceProjectItem,
+) -> None:
+    for index, current in enumerate(workspace.project.items):
+        if current.id != item.id:
+            continue
+        workspace.project.items[index] = item
+        return
+    workspace.project.items.append(item)
+
+
+def _update_workspace_item_processing(
+    workspace: WorkspaceProjectWorkspace,
+    item_id: str,
+    *,
+    source_text: Optional[str] = None,
+    abstract: Optional[str] = None,
+    chunks: Optional[list[ChunkResult]] = None,
+    vector_status: Optional[str] = None,
+) -> None:
+    for item in workspace.project.items:
+        if item.id != item_id:
+            continue
+        if source_text is not None:
+            item.content = source_text
+        if abstract is not None:
+            item.abstract = abstract
+        if chunks is not None:
+            item.chunks = [
+                WorkspaceContextChunk(
+                    id=chunk.id,
+                    itemId=item_id,
+                    index=chunk.index,
+                    text=chunk.text,
+                    tokenEstimate=chunk.token_estimate,
+                )
+                for chunk in chunks
+            ]
+            item.chunkCount = len(chunks)
+        if vector_status is not None:
+            item.vectorStatus = vector_status
+        item.lastDerivedAt = _now_iso()
+        return
+
+
+def _create_workspace_job(kind: str, item_id: str, detail: str) -> WorkspaceJobRecord:
+    now = _now_iso()
+    return WorkspaceJobRecord(
+        id=f"job-{uuid.uuid4()}",
+        kind=kind,
+        status="running",
+        createdAt=now,
+        updatedAt=now,
+        itemId=item_id,
+        detail=detail,
+    )
+
+
+def _push_workspace_job(workspace: WorkspaceProjectWorkspace, job: WorkspaceJobRecord) -> None:
+    workspace.jobs = [job, *workspace.jobs][:50]
+
+
+def _update_workspace_job(
+    workspace: WorkspaceProjectWorkspace,
+    job_id: str,
+    *,
+    status: str,
+    detail: Optional[str] = None,
+) -> None:
+    for index, job in enumerate(workspace.jobs):
+        if job.id != job_id:
+            continue
+        workspace.jobs[index] = job.model_copy(
+            update={
+                "status": status,
+                "detail": detail if detail is not None else job.detail,
+                "updatedAt": _now_iso(),
+            }
+        )
+        return
+
+
 _llm_config = LLMConfig()
 
 
@@ -769,6 +874,12 @@ class DeriveResponse(BaseModel):
     chunks: Optional[list[ChunkResult]] = None
 
 
+class WorkspaceItemProcessRequest(BaseModel):
+    projectId: str
+    item: WorkspaceProjectItem
+    sourceText: str
+
+
 def _chunk_text(item_id: str, text: str, target_chars: int = CHUNK_TOKEN_APPROX) -> list[ChunkResult]:
     """Naive paragraph-aware chunker."""
     paragraphs = [p.strip() for p in re.split(r"\n{2,}", text) if p.strip()]
@@ -808,8 +919,7 @@ def _chunk_text(item_id: str, text: str, target_chars: int = CHUNK_TOKEN_APPROX)
     return chunks
 
 
-@app.post("/context/derive", response_model=DeriveResponse)
-def context_derive(req: DeriveRequest) -> DeriveResponse:
+def _derive_context(req: DeriveRequest) -> DeriveResponse:
     abstract: Optional[str] = None
     chunks: Optional[list[ChunkResult]] = None
 
@@ -825,6 +935,11 @@ def context_derive(req: DeriveRequest) -> DeriveResponse:
         chunks = _chunk_text(req.item_id, req.source_text)
 
     return DeriveResponse(item_id=req.item_id, abstract=abstract, chunks=chunks)
+
+
+@app.post("/context/derive", response_model=DeriveResponse)
+def context_derive(req: DeriveRequest) -> DeriveResponse:
+    return _derive_context(req)
 
 
 # ---------------------------------------------------------------------------
@@ -1107,8 +1222,7 @@ def _embedding_collection_name(embedding: list[float]) -> str:
     return f"{EMBEDDING_COLLECTION_PREFIX}_{normalized_model}_{len(embedding)}d"
 
 
-@app.post("/context/embed", response_model=EmbedResponse)
-def context_embed(req: EmbedRequest) -> EmbedResponse:
+def _embed_context(req: EmbedRequest) -> EmbedResponse:
     if not CHROMA_AVAILABLE:
         raise HTTPException(status_code=503, detail="ChromaDB not available")
     if not req.chunks:
@@ -1124,6 +1238,110 @@ def context_embed(req: EmbedRequest) -> EmbedResponse:
 
     collection.upsert(ids=ids, embeddings=embeddings, documents=texts, metadatas=metadatas)  # type: ignore[arg-type]
     return EmbedResponse(item_id=req.item_id, vector_status="ready", embedded_count=len(req.chunks))
+
+
+@app.post("/context/embed", response_model=EmbedResponse)
+def context_embed(req: EmbedRequest) -> EmbedResponse:
+    return _embed_context(req)
+
+
+@app.post("/workspace/items/process", response_model=WorkspaceStatePayload)
+def process_workspace_item(req: WorkspaceItemProcessRequest) -> WorkspaceStatePayload:
+    payload = _load_workspace_state()
+    workspace = payload.workspacesByProjectId.get(req.projectId)
+    if workspace is None:
+        raise HTTPException(status_code=404, detail="Project workspace not found")
+
+    item = req.item.model_copy(update={"content": req.sourceText})
+    _upsert_workspace_item(workspace, item)
+    _sync_project_list_entry(payload, req.projectId, workspace)
+
+    derive_job = _create_workspace_job("derive-item", req.item.id, "Deriving abstract and chunks")
+    _push_workspace_job(workspace, derive_job)
+    _save_workspace_state(payload)
+
+    derive_result = _derive_context(
+        DeriveRequest(
+            item_id=req.item.id,
+            source_text=req.sourceText,
+            target_forms=["abstract", "chunks"],
+        )
+    )
+
+    chunks = derive_result.chunks or []
+    if chunks:
+        derive_detail = f"Derived {len(chunks)} chunk(s)"
+        next_vector_status = "pending"
+    else:
+        derive_detail = "Derived abstract without chunks"
+        next_vector_status = "none"
+
+    _update_workspace_job(workspace, derive_job.id, status="completed", detail=derive_detail)
+    _update_workspace_item_processing(
+        workspace,
+        req.item.id,
+        source_text=req.sourceText,
+        abstract=derive_result.abstract,
+        chunks=chunks,
+        vector_status=next_vector_status,
+    )
+    _sync_project_list_entry(payload, req.projectId, workspace)
+
+    if not chunks:
+        return _save_workspace_state(payload)
+
+    embed_job = _create_workspace_job("embed-item", req.item.id, f"Embedding {len(chunks)} chunk(s)")
+    _push_workspace_job(workspace, embed_job)
+    _save_workspace_state(payload)
+
+    try:
+        embed_result = _embed_context(
+            EmbedRequest(
+                item_id=req.item.id,
+                chunks=[
+                    ChunkIn(id=chunk.id, index=chunk.index, text=chunk.text)
+                    for chunk in chunks
+                ],
+            )
+        )
+        _update_workspace_job(
+            workspace,
+            embed_job.id,
+            status="completed",
+            detail=f"Embedded {embed_result.embedded_count} chunk(s)",
+        )
+        _update_workspace_item_processing(
+            workspace,
+            req.item.id,
+            source_text=req.sourceText,
+            abstract=derive_result.abstract,
+            chunks=chunks,
+            vector_status=embed_result.vector_status,
+        )
+    except HTTPException as exc:
+        error_detail = exc.detail if isinstance(exc.detail, str) else "Embedding failed"
+        _update_workspace_job(workspace, embed_job.id, status="error", detail=error_detail)
+        _update_workspace_item_processing(
+            workspace,
+            req.item.id,
+            source_text=req.sourceText,
+            abstract=derive_result.abstract,
+            chunks=chunks,
+            vector_status="error",
+        )
+    except Exception:
+        _update_workspace_job(workspace, embed_job.id, status="error", detail="Embedding failed")
+        _update_workspace_item_processing(
+            workspace,
+            req.item.id,
+            source_text=req.sourceText,
+            abstract=derive_result.abstract,
+            chunks=chunks,
+            vector_status="error",
+        )
+
+    _sync_project_list_entry(payload, req.projectId, workspace)
+    return _save_workspace_state(payload)
 
 
 # ---------------------------------------------------------------------------

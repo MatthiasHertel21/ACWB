@@ -879,6 +879,10 @@ export function useProject() {
     });
   }
 
+  function mergeWorkspaceState(serverState: WorkspaceStateApi) {
+    setState((prev) => mergeServerState(prev, serverState));
+  }
+
   // ---------------------------------------------------------------------------
   // Derived views
   // ---------------------------------------------------------------------------
@@ -970,5 +974,6 @@ export function useProject() {
     createProject: createProjectEntry,
     deleteProject,
     switchProject,
+    mergeWorkspaceState,
   };
 }

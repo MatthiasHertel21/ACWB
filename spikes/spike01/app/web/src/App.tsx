@@ -9,10 +9,9 @@ import {
   apiSendChat,
   apiResolveContext,
   apiSummarizeStream,
-  apiDeriveContext,
-  apiEmbedChunks,
   apiExtractClaims,
   apiIngestFile,
+  apiProcessWorkspaceItem,
   apiSearchWeb,
   apiFetchWebResults,
   apiAttachWebResults,
@@ -569,47 +568,22 @@ export function App() {
     byteSize?: number,
   ) {
     const itemId = p.addFileItem(label, source, { mimeType, fileName, byteSize });
-    const deriveJobId = p.createJob('derive-item', itemId, 'Deriving abstract and chunks');
+    const processJobId = p.createJob('process-item', itemId, 'Processing item on server');
+    p.updateItemDerivedForms(itemId, undefined, undefined, 'pending');
 
-    void apiDeriveContext(itemId, source, ['abstract', 'chunks'])
-      .then((res) => {
-        const chunks = res.chunks?.map((c) => ({
-          id: c.id,
-          itemId,
-          index: c.index,
-          text: c.text,
-          tokenEstimate: c.token_estimate,
-        }));
+    const item = p.project.items.find((projectItem) => projectItem.id === itemId);
+    if (!item) {
+      p.updateJob(processJobId, 'error', 'Item could not be loaded for processing');
+      p.updateItemDerivedForms(itemId, undefined, undefined, 'error');
+      return;
+    }
 
-        if (!chunks || chunks.length === 0) {
-          p.updateJob(deriveJobId, 'completed', 'Derived abstract without chunks');
-          p.updateItemDerivedForms(itemId, res.abstract, chunks, 'none');
-          return;
-        }
-
-        p.updateJob(deriveJobId, 'completed', `Derived ${chunks.length} chunk(s)`);
-        p.updateItemDerivedForms(itemId, res.abstract, chunks, 'pending');
-        const embedJobId = p.createJob('embed-item', itemId, `Embedding ${chunks.length} chunk(s)`);
-
-        void apiEmbedChunks(
-          itemId,
-          chunks.map((chunk) => ({
-            id: chunk.id,
-            index: chunk.index,
-            text: chunk.text,
-          })),
-        )
-          .then(() => {
-            p.updateJob(embedJobId, 'completed', `Embedded ${chunks.length} chunk(s)`);
-            p.updateItemDerivedForms(itemId, res.abstract, chunks, 'ready');
-          })
-          .catch(() => {
-            p.updateJob(embedJobId, 'error', 'Embedding failed');
-            p.updateItemDerivedForms(itemId, res.abstract, chunks, 'error');
-          });
+    void apiProcessWorkspaceItem(p.project.id, { ...item, content: source }, source)
+      .then((serverState) => {
+        p.mergeWorkspaceState(serverState);
       })
       .catch(() => {
-        p.updateJob(deriveJobId, 'error', 'Derivation failed');
+        p.updateJob(processJobId, 'error', 'Server item processing failed');
         p.updateItemDerivedForms(itemId, undefined, undefined, 'error');
       });
   }
