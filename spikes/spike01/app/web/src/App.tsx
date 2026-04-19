@@ -18,7 +18,7 @@ import {
 } from './api';
 
 const ROLLING_SUMMARY_INTERVAL = 5;
-type WorkspaceObjectType = 'chat' | 'source' | 'live' | 'finding' | 'draft' | 'linked';
+type WorkspaceObjectType = 'chat' | 'source' | 'live' | 'finding' | 'draft' | 'linked' | 'job';
 type MainPaneMode = 'chat' | 'draft';
 type ViewMode = 'list' | 'cards-small' | 'cards-large';
 type FocusTarget =
@@ -27,7 +27,8 @@ type FocusTarget =
   | { kind: 'chat'; id: string; label: string }
   | { kind: 'draft'; id: string; label: string }
   | { kind: 'linked'; id: string; label: string }
-  | { kind: 'live'; id: string; label: string };
+  | { kind: 'live'; id: string; label: string }
+  | { kind: 'job'; id: string; label: string };
 
 type WorkspaceObjectRow = {
   id: string;
@@ -50,6 +51,7 @@ const OBJECT_TYPE_OPTIONS: Array<{ value: WorkspaceObjectType | 'all'; label: st
   { value: 'finding', label: 'Findings' },
   { value: 'draft', label: 'Drafts' },
   { value: 'linked', label: 'Linked' },
+  { value: 'job', label: 'Jobs' },
   { value: 'live', label: 'Live' },
 ];
 
@@ -60,6 +62,7 @@ const OBJECT_TYPE_PRESETS: Array<{ value: WorkspaceObjectType | 'all'; label: st
   { value: 'finding', label: 'Findings' },
   { value: 'draft', label: 'Drafts' },
   { value: 'linked', label: 'Linked' },
+  { value: 'job', label: 'Jobs' },
 ];
 
 function getStreamDisplayLabel(label: string, index: number) {
@@ -249,6 +252,9 @@ export function App() {
     ? p.webSearchSessions
         .flatMap((session) => session.results.map((result) => ({ session, result })))
         .find((entry) => entry.result.id === focusTarget.id) ?? null
+    : null;
+  const focusedJob = focusTarget?.kind === 'job'
+    ? p.jobs.find((job) => job.id === focusTarget.id) ?? null
     : null;
   const activeStreamLabel = p.activeStream
     ? getStreamDisplayLabel(p.activeStream.label, p.thoughtStreams.findIndex((stream) => stream.id === p.activeStream?.id))
@@ -567,24 +573,15 @@ export function App() {
     fileName: string,
     byteSize?: number,
   ) {
-    const itemId = p.addFileItem(label, source, { mimeType, fileName, byteSize });
-    const processJobId = p.createJob('process-item', itemId, 'Processing item on server');
-    p.updateItemDerivedForms(itemId, undefined, undefined, 'pending');
+    const item = p.addFileItem(label, source, { mimeType, fileName, byteSize });
+    p.updateItemDerivedForms(item.id, undefined, undefined, 'pending');
 
-    const item = p.project.items.find((projectItem) => projectItem.id === itemId);
-    if (!item) {
-      p.updateJob(processJobId, 'error', 'Item could not be loaded for processing');
-      p.updateItemDerivedForms(itemId, undefined, undefined, 'error');
-      return;
-    }
-
-    void apiProcessWorkspaceItem(p.project.id, { ...item, content: source }, source)
+    void apiProcessWorkspaceItem(p.project.id, item, source)
       .then((serverState) => {
         p.mergeWorkspaceState(serverState);
       })
       .catch(() => {
-        p.updateJob(processJobId, 'error', 'Server item processing failed');
-        p.updateItemDerivedForms(itemId, undefined, undefined, 'error');
+        p.updateItemDerivedForms(item.id, undefined, undefined, 'error');
       });
   }
 
@@ -675,6 +672,13 @@ export function App() {
       .find((candidate) => candidate.result.id === resultId);
     if (!entry) return;
     setFocusTarget({ kind: 'live', id: resultId, label: entry.result.title });
+    setMainPaneMode('chat');
+  }
+
+  function handleFocusJob(jobId: string) {
+    const job = p.jobs.find((entry) => entry.id === jobId);
+    if (!job) return;
+    setFocusTarget({ kind: 'job', id: jobId, label: job.kind });
     setMainPaneMode('chat');
   }
 
@@ -978,6 +982,45 @@ export function App() {
       );
     }
 
+    if (focusedJob) {
+      const relatedItem = focusedJob.itemId
+        ? p.project.items.find((item) => item.id === focusedJob.itemId) ?? null
+        : null;
+      return (
+        <div className="modalOverlay" onClick={clearFocus}>
+          <section className="settingsModal focusSourceModal" onClick={(event) => event.stopPropagation()}>
+            <div className="settingsModalHeader">
+              <div>
+                <p className="eyebrow">Focused job</p>
+                <h2>{focusedJob.kind}</h2>
+              </div>
+              <button className="btnGhost" onClick={clearFocus}>Close</button>
+            </div>
+            <div className="focusSourceMetaRow">
+              <span className="badge">{focusedJob.status}</span>
+              <span className="muted">Created {formatRelativeTime(focusedJob.createdAt) ?? 'now'}</span>
+              <span className="muted">Updated {formatRelativeTime(focusedJob.updatedAt) ?? 'now'}</span>
+            </div>
+            {relatedItem && (
+              <div className="sidePanelSectionActions" style={{ marginBottom: 12 }}>
+                <button className="btnGhost btnSm" onClick={() => handleFocusItem(relatedItem.id)}>Open source</button>
+              </div>
+            )}
+            <div className="focusModalBody">
+              <p className="focusModalText">{focusedJob.detail || 'No job detail available.'}</p>
+              {relatedItem && (
+                <div className="focusLinkedStats">
+                  <span>{relatedItem.title}<small> item</small></span>
+                  <span>{relatedItem.vectorStatus ?? 'none'}<small> vectors</small></span>
+                  <span>{relatedItem.chunkCount ?? 0}<small> chunks</small></span>
+                </div>
+              )}
+            </div>
+          </section>
+        </div>
+      );
+    }
+
     return null;
   }
 
@@ -1139,6 +1182,8 @@ export function App() {
         return 'Drafts';
       case 'linked':
         return 'Linked';
+      case 'job':
+        return 'Jobs';
       case 'live':
         return 'Live';
       default:
@@ -1158,6 +1203,8 @@ export function App() {
         return 'Draft';
       case 'linked':
         return 'Linked';
+      case 'job':
+        return 'Job';
       case 'live':
         return 'Live';
       default:
@@ -1199,6 +1246,7 @@ export function App() {
     if (type === 'finding') return <svg viewBox="0 0 24 24" className="objectTypeSvg" aria-hidden="true"><path fill="currentColor" d="M12 3.5 4 7.8v8.4l8 4.3 8-4.3V7.8L12 3.5Zm0 2.3 5.3 2.8-2 1.1L10 6.8l2-1Zm-3.9 2L13.3 10l-2 1.1L6.1 8.9l2-1.1Zm9.8 2.2v5L13 17.6v-5l4.9-2.6Zm-6.8 8.1L6.1 15.4v-5l5 2.6v5.1Z"/></svg>;
     if (type === 'draft') return <svg viewBox="0 0 24 24" className="objectTypeSvg" aria-hidden="true"><path fill="currentColor" d="M6 4.5A2.5 2.5 0 0 0 3.5 7v10A2.5 2.5 0 0 0 6 19.5h12a2.5 2.5 0 0 0 2.5-2.5V9.4L15.6 4.5H6Zm2 4h8a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2Zm0 4h8a1 1 0 1 1 0 2H8a1 1 0 1 1 0-2Z"/></svg>;
     if (type === 'linked') return <svg viewBox="0 0 24 24" className="objectTypeSvg" aria-hidden="true"><path fill="currentColor" d="M9.6 7.2a3.8 3.8 0 0 1 5.4 0l1.8 1.8a3.8 3.8 0 0 1 0 5.4l-1.5 1.5a1 1 0 1 1-1.4-1.4l1.5-1.5a1.8 1.8 0 0 0 0-2.6L13.6 8.6a1.8 1.8 0 0 0-2.6 0L9.5 10.1A1 1 0 1 1 8 8.7l1.6-1.5Zm4.9 1.6a1 1 0 0 1 0 1.4L10 14.7a1.8 1.8 0 0 1-2.6 0L5.6 13a1.8 1.8 0 0 1 0-2.6L7.1 9A1 1 0 1 1 8.5 10.5L7 12a.8.8 0 0 0 0 1.2L8.8 15a.8.8 0 0 0 1.2 0l4.5-4.5a1 1 0 0 1 1.4 0Z"/></svg>;
+    if (type === 'job') return <svg viewBox="0 0 24 24" className="objectTypeSvg" aria-hidden="true"><path fill="currentColor" d="M12 2.5a9.5 9.5 0 1 0 9.5 9.5A9.5 9.5 0 0 0 12 2.5Zm0 2a7.5 7.5 0 1 1-7.5 7.5A7.5 7.5 0 0 1 12 4.5Zm-.8 2.8a1 1 0 0 1 1.6.8v3.4l2.4 1.4a1 1 0 1 1-1 1.8l-2.9-1.7a1 1 0 0 1-.5-.9V8.1a1 1 0 0 1 .4-.8Z"/></svg>;
     return <svg viewBox="0 0 24 24" className="objectTypeSvg" aria-hidden="true"><path fill="currentColor" d="M4.5 5.5h15v3h-15v-3Zm0 5h15v3h-15v-3Zm0 5h15v3h-15v-3Z"/></svg>;
   }
 
@@ -1244,6 +1292,9 @@ export function App() {
     }
     if (objectTypeFilter === 'linked') {
       return <button className="btnPrimary btnSm" onClick={openLinkPicker}>Link to</button>;
+    }
+    if (objectTypeFilter === 'job') {
+      return null;
     }
     if (objectTypeFilter === 'live') {
       return <button className="btnPrimary btnSm" onClick={openLiveConnections}>Add connection</button>;
@@ -1326,6 +1377,21 @@ export function App() {
       isActive: project.id === focusedLinkedProject?.id,
       onOpen: () => handleFocusLinkedProject(project.id),
     })),
+    ...p.jobs.map((job) => {
+      const item = job.itemId ? p.project.items.find((projectItem) => projectItem.id === job.itemId) : null;
+      return {
+        id: job.id,
+        type: 'job' as const,
+        title: item ? `${job.kind} for ${item.title}` : job.kind,
+        summary: job.detail || 'No job detail available.',
+        metaPrimary: job.status,
+        metaSecondary: item ? item.title : formatRelativeTime(job.updatedAt) ?? 'now',
+        searchText: `${job.kind} ${job.status} ${job.detail} ${item?.title ?? ''}`,
+        isActive: job.id === focusedJob?.id,
+        isActiveInChat: job.status === 'running' || job.status === 'queued',
+        onOpen: () => handleFocusJob(job.id),
+      };
+    }),
     ...p.webSearchSessions.flatMap((session) => session.results.map((result) => ({
       id: result.id,
       type: 'live' as const,
@@ -1353,12 +1419,19 @@ export function App() {
       acc[entry.type].push(entry);
       return acc;
     },
-    { chat: [], source: [], live: [], finding: [], draft: [], linked: [] },
+    { chat: [], source: [], live: [], finding: [], draft: [], linked: [], job: [] },
   );
 
   function getObjectMenuActions(entry: WorkspaceObjectRow) {
     if (entry.extraActions && entry.extraActions.length > 0) return entry.extraActions;
     if (!entry.onOpen) return [];
+    if (entry.type === 'job') {
+      const job = p.jobs.find((candidate) => candidate.id === entry.id);
+      return [
+        { label: 'Inspect', onAction: entry.onOpen },
+        ...(job?.itemId ? [{ label: 'Open source', onAction: () => handleFocusItem(job.itemId!) }] : []),
+      ];
+    }
     if (entry.type === 'chat' || entry.type === 'draft' || entry.type === 'live') {
       return [{ label: 'Open', onAction: entry.onOpen }];
     }
@@ -1457,7 +1530,7 @@ export function App() {
   }
 
   function renderUnifiedObjectPanel() {
-    const orderedTypes: WorkspaceObjectType[] = ['chat', 'source', 'finding', 'draft', 'linked', 'live'];
+    const orderedTypes: WorkspaceObjectType[] = ['chat', 'source', 'finding', 'draft', 'linked', 'job', 'live'];
     const isGrouped = objectTypeFilter === 'all';
     const currentEntries = objectTypeFilter === 'all' ? filteredWorkspaceObjects : groupedWorkspaceObjects[objectTypeFilter];
     return (

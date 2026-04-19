@@ -497,7 +497,7 @@ export function useProject() {
     filename: string,
     content: string,
     opts?: { mimeType?: string; fileName?: string; byteSize?: number; createdAt?: string },
-  ) {
+  ): ProjectItem {
     const item: ProjectItem = {
       id: uid('item'),
       title: filename,
@@ -513,7 +513,7 @@ export function useProject() {
       createdAt: opts?.createdAt ?? new Date().toISOString(),
     };
     addItem(item);
-    return item.id;
+    return item;
   }
 
   function addClipboardItem(title: string, content: string) {
