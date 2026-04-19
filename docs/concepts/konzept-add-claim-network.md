@@ -9,6 +9,10 @@ Depends On:
 - [konzept-add-project-and-shared-context-model.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-project-and-shared-context-model.md)
 - [konzept-add-context-resolver.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-context-resolver.md)
 Related Artifacts:
+- [konzept-add-claim-processing.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-claim-processing.md)
+- [usecase-uc13-claim-review-workspace.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc13-claim-review-workspace.md)
+- [usecase-uc14-claim-aware-answer-explanation.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc14-claim-aware-answer-explanation.md)
+- [usecase-uc15-claim-contradiction-and-tension-handling.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc15-claim-contradiction-and-tension-handling.md)
 - [features.md](/home/ga/fb1/agentcenter/docs/delivery/features.md)
 - [roadmap.md](/home/ga/fb1/agentcenter/docs/delivery/roadmap.md)
 
@@ -402,18 +406,117 @@ Only later consider:
 - richer relation inference
 - claim-driven navigation as a first-class work mode
 
-## 12. Consequences for Product Design
+## 12. Implementation Approaches for Claim Generation, Evaluation, and Linking
+
+The Claim Network should not be implemented as one opaque prompt that emits durable structured knowledge in a single step.
+
+Generation, evaluation, and linking are different trust surfaces and should be treated as such.
+
+The operational processing contract for these stages is defined in [konzept-add-claim-processing.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-claim-processing.md). This section keeps the model-level position and system consequences aligned with that processing-layer specification.
+
+### 12.1 Claim generation approach
+
+Recommended baseline generation flow:
+1. select source segments likely to contain durable, reviewable statements
+2. exclude or rewrite obviously non-verifiable or purely rhetorical material
+3. disambiguate references using nearby project context where possible
+4. decompose source segments into standalone claim candidates
+5. assign minimal claim type and candidate status
+6. attach explicit evidence excerpts and provenance metadata
+7. mark unresolved ambiguity rather than forcing a claim
+
+This implies several concrete design choices.
+
+- generation should preserve critical scope and condition phrases rather than over-normalizing them away
+- pronouns, relative references, and timeline markers should be resolved when possible before durable claim storage
+- one source sentence may yield zero, one, or multiple claims
+- unresolved ambiguity should remain visible as a reviewable extraction problem, not become a hidden modeling error
+
+This approach is directionally aligned with recent research patterns such as staged claim extraction and claim decomposition. It is stronger than a naive one-pass extraction prompt because it keeps ambiguity and context loss visible.
+
+### 12.2 Claim evaluation approach
+
+Claim evaluation should answer a narrower question than truth verification.
+
+In early phases, the main question is:
+
+Is this claim usable as a reviewable, evidence-anchored project statement?
+
+Recommended evaluation dimensions:
+- extraction quality
+- evidence sufficiency
+- scope clarity
+- temporal clarity
+- source authority
+- contradiction or tension exposure
+- human review state
+
+Recommended early evaluation outputs:
+- candidate quality reasons such as `missing scope detail` or `weak excerpt evidence`
+- trust reasons such as `supported by three independent sources`
+- review prompts such as `possible contradiction with active requirement`
+- temporal prompts such as `newer source may supersede earlier decision`
+
+The system may internally compute composite scores, but user-facing evaluation should stay explainable through short reason strings, visible evidence, and explicit review state.
+
+This means Workbench should bias toward claim usability and inspectability first, and only later introduce stronger truth-style judgments where domain and evidence quality justify them.
+
+### 12.3 Claim linking approach
+
+Claim linking should begin conservatively.
+
+Recommended early relation classes:
+- `supports`
+- `contradicts`
+- `relates-to`
+- `depends-on`
+- merge suggestion classes from section 6.1
+
+Recommended early linking flow:
+1. compare claims for duplicate or same-core similarity
+2. test for explicit temporal or scope mismatch before contradiction classification
+3. generate relation suggestions with confidence reasons
+4. expose only local, reviewable neighborhoods in the UI
+5. promote durable relation records only after confidence or review thresholds are met
+
+Important consequences:
+- duplicate detection, contradiction hinting, and support inference should not share one undifferentiated relation score
+- temporal or scope mismatch should block aggressive merge and contradiction output when possible
+- linking should produce suggestions first and durable structure second
+- local neighborhoods are more valuable than graph-wide navigation in early phases
+
+This is directionally supported by argument-mining research, explainable claim verification systems, and products that surface support and contrast without forcing global graph exploration.
+
+### 12.4 Suggested Wave 1 implementation stance
+
+Wave 1 should favor the following technical stance:
+
+- generation: staged extraction with ambiguity handling and evidence attachment
+- evaluation: explainable claim usability checks rather than strong truth arbitration
+- linking: contradiction hints and local relation suggestions rather than broad durable graph construction
+
+This stance preserves user trust, keeps the implementation surface bounded, and aligns with the current Workbench spike direction.
+
+It is also the technical basis for the review and explanation behavior described in [usecase-uc13-claim-review-workspace.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc13-claim-review-workspace.md), [usecase-uc14-claim-aware-answer-explanation.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc14-claim-aware-answer-explanation.md), and [usecase-uc15-claim-contradiction-and-tension-handling.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc15-claim-contradiction-and-tension-handling.md).
+
+## 13. Consequences for Product Design
 
 1. Claims should be derived and inspectable, not treated as unquestioned truth.
 2. Every claim should remain anchored to evidence and source provenance.
 3. Merge and contradiction handling should bias toward user trust over aggressive consolidation.
 4. Temporal validity needs first-class treatment early.
 5. Confidence needs explanation text, not only numeric scoring.
+6. Claim generation should be staged rather than one-shot.
+7. Claim evaluation should optimize for usability and inspectability before truth verdicts.
+8. Claim linking should begin as reviewable suggestion output, not as graph-first automation.
 
-## 13. Open Questions
+## 14. Open Questions
 
 1. Which claim types are essential in wave one, and which can wait?
 2. Which claim operations require human review before they become durable?
 3. How should the UI expose contradictions without overwhelming the user?
 4. When does topic grouping become operationally useful rather than merely interesting?
 5. Which artifact workflows benefit enough from claims to justify the additional processing cost?
+6. Which ambiguity classes should block durable claim creation entirely?
+7. Which evaluation outputs should be exposed directly to users and which should remain internal?
+8. At what quality threshold should relation suggestions become durable relation records?

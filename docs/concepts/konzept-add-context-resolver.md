@@ -9,6 +9,9 @@ Depends On:
 - [concept-detail-human-ai-teaming.md](/home/ga/fb1/agentcenter/docs/concepts/concept-detail-human-ai-teaming.md)
 - [konzept-add-project-and-shared-context-model.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-project-and-shared-context-model.md)
 Related Artifacts:
+- [konzept-add-claim-processing.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-claim-processing.md)
+- [usecase-uc14-claim-aware-answer-explanation.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc14-claim-aware-answer-explanation.md)
+- [usecase-uc15-claim-contradiction-and-tension-handling.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc15-claim-contradiction-and-tension-handling.md)
 - [features.md](/home/ga/fb1/agentcenter/docs/delivery/features.md)
 - [roadmap.md](/home/ga/fb1/agentcenter/docs/delivery/roadmap.md)
 
@@ -389,7 +392,9 @@ Confidence should not be presented as a magic score. It should be backed by reas
 
 The Context Resolver must work in baseline form without a Claim Network.
 
-Later, it may consume structured claims, conflicts, or topic summaries as an additional evidence layer. That is an extension, not a prerequisite. The detailed claim model is defined in [konzept-add-claim-network.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-claim-network.md).
+Later, it may consume structured claims, conflicts, or topic summaries as an additional evidence layer. That is an extension, not a prerequisite. The detailed claim model is defined in [konzept-add-claim-network.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-claim-network.md), and the operational generation, evaluation, and linking contract is defined in [konzept-add-claim-processing.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-claim-processing.md).
+
+This extension path is directly relevant for the resolver-facing behavior in [usecase-uc14-claim-aware-answer-explanation.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc14-claim-aware-answer-explanation.md) and [usecase-uc15-claim-contradiction-and-tension-handling.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc15-claim-contradiction-and-tension-handling.md).
 
 ## 15. Consequences for Product Design
 

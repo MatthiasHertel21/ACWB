@@ -23,7 +23,7 @@ The target system is intentionally split into two products.
 
 **AgentCenter** governs reusable AI capability. It is the system of record for managed agents, reusable knowledge, domainpacks, model policy, enterprise integrations, commercial control, and the governed lifecycle of reusable AI assets.
 
-**Workbench** delivers daily AI-assisted work. It is the system of engagement for users who need to think, research, create, review, collaborate, and deliver outcomes inside operational contexts such as projects, sessions, graphs, and deliverables. Exploration Mode is where thinking starts: a low-governance space that captures insight while it forms, and turns it into structured output or promoted capability when the user is ready.
+**Workbench** delivers daily AI-assisted work. It is the system of engagement for users who need to think, research, create, review, collaborate, and deliver outcomes inside operational contexts such as projects, work sessions, artifacts, and derived inspection views such as graphs. Exploration Mode is where thinking starts: a low-governance space that captures insight while it forms, and turns it into structured output or promoted capability when the user is ready.
 
 Both products can run independently, but their full value emerges when Workbench can invoke governed reusable capability from AgentCenter and when useful operational patterns can be promoted into reusable governed assets.
 
@@ -79,7 +79,7 @@ The target system exists to combine governed reusable AI capability with intuiti
 
 AgentCenter exists to provide, govern, operate, and improve reusable enterprise AI capabilities. Its responsibilities include managed agent lifecycle, reusable capability definition, domainpack governance, organization and agent knowledge management, model policy, capability routing, enterprise integrations, commercial control, and governed promotion of reusable assets.
 
-Workbench exists to be the best-in-class AI client for enterprise users. Its responsibilities include assistant-first interaction, low-friction exploration before structure, project and deliverable-centered work, context organization, collaboration, review, document processing, and strong standalone usefulness even without AgentCenter connectivity.
+Workbench exists to be the best-in-class AI client for enterprise users. Its responsibilities include assistant-first interaction, low-friction exploration before structure, project- and artifact-centered work, context organization, collaboration, review, document processing, and strong standalone usefulness even without AgentCenter connectivity.
 
 The boundary is strict:
 - Workbench is not the system of record for reusable enterprise agents.
@@ -125,21 +125,21 @@ The roof concept uses a small stable vocabulary.
 - **Exploration Mode:** the strategic bridge between open-ended thinking and governed work. It is the Workbench entry space where thinking happens without structural obligations — and the system's primary capture layer for organizational insight that would otherwise be lost at the point of thinking: unstructured, unsearchable, and unreusable at scale. See [concept-detail-exploration-mode.md](/home/ga/fb1/agentcenter/docs/concepts/concept-detail-exploration-mode.md).
 - **Human-AI Teaming:** the operating model that defines what stays human and what the system executes. Judgment, intent, and quality accountability remain with the human; drafting, pattern detection, capability selection, and output generation are handled by the assistant. The task allocation model and hybrid roles are defined in [concept-detail-human-ai-teaming.md](/home/ga/fb1/agentcenter/docs/concepts/concept-detail-human-ai-teaming.md).
 - **Learning Envelope:** a bounded package of context, result, correction, and feedback sent from Workbench to AgentCenter for governed reusable learning. See [concept-detail-knowledge-governance-and-learning.md](/home/ga/fb1/agentcenter/docs/concepts/concept-detail-knowledge-governance-and-learning.md).
-- **Promotion Candidate:** a reusable candidate emerging from Workbench work that may become a governed asset after review or approved low-risk promotion.
+- **Promotion Candidate:** a reusable candidate emerging from Workbench work that may become a governed asset only through an explicit governed promotion path.
 
 The extended glossary is maintained in [docs/appendix/appendix-glossary.md](/home/ga/fb1/agentcenter/docs/appendix/appendix-glossary.md).
 
 ## 7. Operational Interaction Boundary
 
-The primary user flow starts in Workbench. A user may begin in Exploration Mode for open-ended thinking or work through the assistant inside projects, sessions, graphs, artifacts, and deliverables. When governed reusable capability is needed, Workbench sends a structured request to AgentCenter.
+The primary user flow starts in Workbench. A user may begin in Exploration Mode for open-ended thinking or work through the assistant inside projects, work sessions, artifacts, and derived inspection views such as graphs. Delivery-ready outcomes remain part of the artifact lifecycle rather than a separate parallel object tree. When governed reusable capability is needed, Workbench sends a structured request to AgentCenter.
 
-Exploration Mode is intentionally low-governance and low-structure. It may detect fragments, patterns, and transition opportunities, but it does not automatically create formal artifacts or invoke AgentCenter.
+Exploration Mode is intentionally low-governance and low-structure. It may detect fragments, patterns, and transition opportunities, but it must not automatically create formal artifacts, must not automatically create Promotion Candidates, and must not invoke AgentCenter unless the user explicitly requests governed capability.
 
 AgentCenter evaluates that request through the Capability Concierge under policy, model, cost, and domain constraints. It returns governed results, traces, policy outcomes, and candidate learning signals. Workbench then decides how those results enter the operational work context.
 
 The cross-product boundary is therefore explicit and contract-based. The products do not share an implicit operational database. They rely on synchronous APIs, asynchronous lifecycle events, and versioned contracts.
 
-All cross-product transfers — execution requests, learning envelopes, and promotion candidates — are explicit, minimal, and audited. Implicit or automatic transfer of operational Workbench context into AgentCenter is prohibited.
+All cross-product transfers — execution requests, learning envelopes, and promotion candidates — are explicit, minimal, and audited. Implicit or automatic transfer of operational Workbench context into AgentCenter is prohibited. Workbench chat history, thought-stream state, project state, and personal working context must not become reusable AgentCenter knowledge except through explicit governed transfer contracts.
 
 Workbench is designed to remain fully functional as a structured daily-work environment when AgentCenter is unavailable. Cross-product capability invocations fail gracefully with clear user feedback; no work context is lost; and all operational artifacts remain accessible and editable. Standalone capability is a design requirement, not a degraded mode.
 
@@ -161,7 +161,7 @@ The system operates as a flywheel. Each full cycle increases the quality of gove
 Exploration → Structured Work → Governed Execution → Learning → Promotion → Reusable Capability → back to Work
 ```
 
-For the knowledge worker, this cycle is invisible. No extra steps, no governance interface, no agent configuration required — the system closes the loop. The user works; the platform learns.
+For the knowledge worker, this cycle is largely invisible at the interaction level. No extra steps, no governance interface, no agent configuration required — the system closes the loop. Reusable learning does not happen through hidden capture; it only happens through explicit governed transfers.
 
 The flywheel effect is an organizational phenomenon, not an individual promise. A user who never promotes and never invokes governed capability still receives full value from Workbench. The flywheel turns because enough users across the organization do — and the resulting reusable capability enriches every subsequent work session, whether or not any individual is aware of it.
 
@@ -177,7 +177,7 @@ The following decisions define the system.
 6. Keep domainpacks app-neutral and non-executable.
 7. Use one canonical delivery grammar across the document space.
 8. Keep policy deterministic and auditable before any adaptive scoring.
-9. Make promotion behavior owner-configurable per asset class.
+9. Make promotion review behavior owner-configurable per asset class within hard cross-product limits; no Workbench-originated reusable asset may be promoted through implicit transfer.
 10. Make Exploration Mode the low-friction, low-governance Workbench entry space for thinking before structure.
 
 Technology and infrastructure decisions are deliberately excluded from this list and delegated to the architecture and technology baseline concept: [concept-detail-architecture-and-technology-baseline.md](/home/ga/fb1/agentcenter/docs/concepts/concept-detail-architecture-and-technology-baseline.md).
@@ -194,10 +194,16 @@ The detailed quality standards, artifact schemas, traceability rules, and Copilo
 
 The document space is self-contained and governed by one canonical grammar. The structural rules — single source of truth per topic, upward and downward traceability, shared meta-schema, and normative/reference/appendix layer separation — are defined in the delivery grammar detail concept and apply to all artifacts in this space.
 
+Recent claim-oriented additions follow the same split: the claim object model lives in [docs/concepts/concept-add-claim-network.md](/home/ga/fb1/agentcenter/docs/concepts/concept-add-claim-network.md), the processing contract in [docs/concepts/concept-add-claim-processing.md](/home/ga/fb1/agentcenter/docs/concepts/concept-add-claim-processing.md), and the primary user-visible target behavior in [docs/usecases/usecase-uc13-claim-review-workspace.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc13-claim-review-workspace.md), [docs/usecases/usecase-uc14-claim-aware-answer-explanation.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc14-claim-aware-answer-explanation.md), and [docs/usecases/usecase-uc15-claim-contradiction-and-tension-handling.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc15-claim-contradiction-and-tension-handling.md).
+
 Core concept layer (normative, complete):
 - [docs/concepts/concept-agentcenter-workbench.md](/home/ga/fb1/agentcenter/docs/concepts/concept-agentcenter-workbench.md)
+- [docs/concepts/concept-add-system-object-model.md](/home/ga/fb1/agentcenter/docs/concepts/concept-add-system-object-model.md)
+- [docs/concepts/concept-add-capability-concierge-routing.md](/home/ga/fb1/agentcenter/docs/concepts/concept-add-capability-concierge-routing.md)
+- [docs/concepts/concept-add-ambiguity-conflict-and-exception-model.md](/home/ga/fb1/agentcenter/docs/concepts/concept-add-ambiguity-conflict-and-exception-model.md)
 - [docs/concepts/concept-detail-delivery-model-and-documentation-grammar.md](/home/ga/fb1/agentcenter/docs/concepts/concept-detail-delivery-model-and-documentation-grammar.md)
 - [docs/concepts/concept-detail-exploration-mode.md](/home/ga/fb1/agentcenter/docs/concepts/concept-detail-exploration-mode.md)
+- [docs/concepts/concept-detail-transition-and-invocation-model.md](/home/ga/fb1/agentcenter/docs/concepts/concept-detail-transition-and-invocation-model.md)
 - [docs/concepts/concept-detail-knowledge-governance-and-learning.md](/home/ga/fb1/agentcenter/docs/concepts/concept-detail-knowledge-governance-and-learning.md)
 - [docs/concepts/concept-detail-governance-policy-and-control-model.md](/home/ga/fb1/agentcenter/docs/concepts/concept-detail-governance-policy-and-control-model.md)
 - [docs/concepts/concept-detail-cross-product-interaction.md](/home/ga/fb1/agentcenter/docs/concepts/concept-detail-cross-product-interaction.md)

@@ -15,8 +15,8 @@ Related Artifacts:
 - [roadmap.md](/home/ga/fb1/agentcenter/docs/delivery/roadmap.md)
 
 Follow-up Concepts:
-- [konzept-add-context-resolver.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-context-resolver.md)
-- [konzept-add-claim-network.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-claim-network.md)
+- [concept-add-context-resolver.md](/home/ga/fb1/agentcenter/docs/concepts/concept-add-context-resolver.md)
+- [concept-add-claim-network.md](/home/ga/fb1/agentcenter/docs/concepts/concept-add-claim-network.md)
 
 ## 1. Purpose
 
@@ -43,6 +43,7 @@ These two layers must remain distinct in the domain model, but the AI must be ab
 5. Goals are project-local by design.
 6. Artifact creation and revision must remain traceable to their effective context basis.
 7. Retrieval and prompt assembly must operate on top of the domain model, not replace it.
+8. Explicit linked-project access is a valid operational bridge before reusable Shared Contexts exist.
 
 ## 4. Domain Model
 
@@ -55,8 +56,11 @@ A Project contains:
 - Goals
 - Artifacts
 - attached Shared Contexts
+- optionally explicit linked project context references
 
 A Project is not a reusable context package with a goal attached. It is an operational workspace in which work is performed, artifacts evolve, and context is selectively activated.
+
+Explicit linked-project access is a separate operational mechanism from Shared Contexts. It is useful when a user needs bounded cross-project continuity before a stable reusable Shared Context has been curated. It must remain visible, reversible, and project-scoped rather than silently collapsing into reusable shared knowledge.
 
 ### 4.2 Project Item
 
@@ -65,6 +69,8 @@ A Project Item is the common operational object for local input material.
 Project Items may originate from:
 - files added to the project
 - clipboard-based pasted material such as text, images, tables, or other structured clipboard payloads
+- attached live-source material retained as project-local evidence
+- promoted excerpts from chats or drafts when the user chooses to keep them as durable working context
 
 Project Items should be handled through one shared interaction model even when their origin differs. The UI may show source-specific affordances, but the working semantics stay aligned.
 
@@ -96,6 +102,7 @@ Artifacts are not ordinary source items. They represent work results with their 
 - active Goals
 - included Project Items that materially informed the result
 - attached Shared Contexts that were in force during creation or revision
+- explicit linked project references or attached live sources that materially informed the result
 
 ### 4.5 Shared Context
 
@@ -118,6 +125,18 @@ Baseline Shared Context rules:
 Projects always use the current version of an attached Shared Context.
 
 This keeps the model simple and reduces duplication, but it requires visibility into when an attached Shared Context changed.
+
+### 4.6 Linked Project Context Reference
+
+A Linked Project Context Reference is an explicit pointer from one Project to eligible context in another Project.
+
+It is not the same as a Shared Context:
+- it is operational rather than reusable by default
+- it is attached explicitly by the current user in the current Project
+- it may be removed without affecting the source Project
+- it should surface visibly in scope and basis explanations
+
+This mechanism is a practical bridge for early Workbench slices. If a linked project pattern becomes broadly reusable, it should later be promoted into a proper Shared Context rather than remain an informal cross-project dependency.
 
 ## 5. Ownership and Sharing
 
@@ -248,7 +267,7 @@ The Context Package should be able to contain:
 
 This keeps the context logic unified while still allowing different defaults for chat, agent execution, and artifact work.
 
-The detailed request contract, selection policy, ranking logic, and package assembly behavior are defined in [konzept-add-context-resolver.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-context-resolver.md).
+The detailed request contract, selection policy, ranking logic, and package assembly behavior are defined in [concept-add-context-resolver.md](/home/ga/fb1/agentcenter/docs/concepts/concept-add-context-resolver.md).
 
 ## 11. Retrieval and Prompting Baseline
 
@@ -263,7 +282,7 @@ The selection sequence should be:
 
 This means that attaching a Shared Context to a Project does not imply injecting all of its content into every prompt. It means the Shared Context is in force and eligible for selective use.
 
-This document only defines the baseline retrieval stance. Detailed resolution flow and later structured-knowledge integration are defined in [konzept-add-context-resolver.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-context-resolver.md) and [konzept-add-claim-network.md](/home/ga/fb1/agentcenter/docs/concepts/konzept-add-claim-network.md).
+This document only defines the baseline retrieval stance. Detailed resolution flow and later structured-knowledge integration are defined in [concept-add-context-resolver.md](/home/ga/fb1/agentcenter/docs/concepts/concept-add-context-resolver.md) and [concept-add-claim-network.md](/home/ga/fb1/agentcenter/docs/concepts/concept-add-claim-network.md).
 
 ### 11.1 Representation heuristics
 
@@ -292,6 +311,7 @@ For artifact creation or revision, the user should be able to understand:
 - which Goals were active
 - which Project Items were considered materially relevant
 - which Shared Contexts were attached and in force
+- which linked project references or live sources were materially in scope
 - which context package was actually resolved for the operation
 
 This traceability does not require exposing every retrieval score. It does require preserving the operative context basis in a legible way.

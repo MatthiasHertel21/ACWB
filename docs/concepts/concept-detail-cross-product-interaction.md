@@ -23,7 +23,7 @@ Workbench starts operational work. AgentCenter governs reusable capability execu
 
 The interaction boundary follows four rules.
 
-1. Workbench owns operational context, project state, sessions, graphs, and deliverables.
+1. Workbench owns operational context, project state, work sessions, artifacts, and derived inspection views such as graphs.
 2. AgentCenter owns reusable governed capability, reusable knowledge governance, policy, and promotion.
 3. Cross-product interaction only happens through explicit contracts.
 4. Ownership does not cross the boundary implicitly.
@@ -55,9 +55,13 @@ At minimum it should contain:
 
 The envelope must be explicit enough for AgentCenter to evaluate policy, domain fit, cost, and capability suitability without requiring direct ownership of Workbench work state.
 
+The execution envelope must not behave like hidden workspace sync. It must not include raw Workbench history or full operational state unless explicitly required for the governed task and allowed by policy.
+
 ## 6. Capability Selection
 
 AgentCenter evaluates the execution envelope through the Capability Concierge.
+
+The Capability Concierge is a policy gatekeeper and governed selector. It must not independently learn from Workbench operational context, persist Workbench work state as reusable knowledge, or create hidden adaptation pathways from execution envelopes.
 
 Selection follows this order:
 1. deterministic policy gates
@@ -66,6 +70,7 @@ Selection follows this order:
 4. scoring or ranking among still-eligible candidates
 
 Scoring may rank candidates, but it must never override hard policy gates.
+The Capability Concierge may evaluate fit and routing, but reusable learning must flow only through the separate Learning Envelope path.
 
 ## 7. Result Package
 
@@ -77,15 +82,17 @@ It may include:
 - trace and rationale where required
 - policy or HITL outcomes
 - cost and usage metadata
-- learning signals eligible for later envelope transfer
+- candidate learning signals that require later explicit envelope transfer
 
-Workbench remains responsible for how results appear in projects, graphs, artifacts, and deliverables.
+Workbench remains responsible for how results appear in projects, work sessions, artifacts, and derived inspection views such as graphs.
 
 ## 8. Learning Envelope Transfer
 
 Workbench may later send a Learning Envelope to AgentCenter so reusable learning can occur without transferring operational ownership.
 
 The Learning Envelope is separate from the execution request and separate from the visible result package. It is a governed learning input path, not a hidden sync mechanism.
+
+No reusable learning may be inferred from the execution envelope alone.
 
 ## 9. Promotion Candidate Transfer
 

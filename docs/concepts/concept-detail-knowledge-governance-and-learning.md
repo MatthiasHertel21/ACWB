@@ -25,7 +25,7 @@ Agent Knowledge is execution-specific learned state attached to a governed capab
 
 ### 2.3 Project Knowledge
 
-Project Knowledge is work-context knowledge generated or organized inside Workbench projects, sessions, graphs, and deliverables. It belongs to Workbench and remains operational by default. It does not become reusable enterprise knowledge unless it is explicitly elevated through governed promotion.
+Project Knowledge is work-context knowledge generated or organized inside Workbench projects, work sessions, context items, artifacts, and derived inspection views such as graphs. It belongs to Workbench and remains operational by default. It does not become reusable enterprise knowledge unless it is explicitly elevated through governed promotion.
 
 ### 2.4 Personal Working Context
 
@@ -44,7 +44,7 @@ That means:
 
 Domainpacks are app-neutral knowledge and guidance packages. Their governance home is AgentCenter, but they are consumed in both applications. They provide terminology, context scaffolding, output expectations, and capability guidance. They do not enforce runtime behavior directly.
 
-Output definitions are governed reusable structures describing canonical output expectations. AgentCenter owns their canonical definition. Workbench operationalizes them in deliverables and active work.
+Output definitions are governed reusable structures describing canonical output expectations. AgentCenter owns their canonical definition. Workbench operationalizes them in artifacts and active work.
 
 ## 5. Learning Envelope
 
@@ -60,6 +60,22 @@ A valid learning envelope should contain:
 
 The learning envelope must be minimal, auditable, and policy-bound. It must not behave like unrestricted workspace scraping.
 
+Allowed content schema for a learning envelope:
+- user-selected fragments relevant to the learning event
+- result snippets or summaries explicitly tied to the learning event
+- explicit user correction, rating, or review signal when present
+- task-intent summary needed to interpret the correction
+- risk, sensitivity, and traceability metadata
+
+Prohibited content for a learning envelope:
+- raw chat history by default
+- full thought-stream state
+- full project state or workspace state
+- background clipboard residue not explicitly selected for transfer
+- personal working context not explicitly elevated through a governed pathway
+
+AgentCenter must reject learning envelopes that contain prohibited content classes or that cannot be explained as minimal, event-bounded transfer.
+
 ## 6. Promotion Candidate Model
 
 Promotion Candidates are reusable candidates emerging from Workbench activity. They may include:
@@ -70,7 +86,11 @@ Promotion Candidates are reusable candidates emerging from Workbench activity. T
 - local assistant patterns
 - candidate agent specifications
 
-They are not governed assets when created. They only become governed assets after AgentCenter review or a policy-approved low-risk autopromotion path.
+They are not governed assets when created. They only become governed assets through an explicit governed promotion path.
+
+Workbench-originated Promotion Candidates must be created only through explicit user action. Exploration material must never become a Promotion Candidate automatically.
+
+In wave one, Workbench-originated Promotion Candidates must not become governed assets through automatic cross-product promotion.
 
 ## 7. Adaptation Model
 
@@ -118,6 +138,7 @@ Allowed modes:
 - hybrid, where low-risk changes promote automatically and material changes require review
 
 No automatic cross-product promotion is allowed without owner authorization.
+No Workbench-originated Promotion Candidate may be promoted into a governed reusable asset without explicit review or other explicit owner-approved governance action.
 
 ## 9. Governance Rules
 

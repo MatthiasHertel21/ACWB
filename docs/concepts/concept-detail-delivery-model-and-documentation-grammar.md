@@ -26,6 +26,8 @@ The documentation system follows seven rules.
 
 For concept artifacts, this also means Copilot must apply one mandatory concept-quality checklist rather than reviewing only for formatting and trace links.
 
+The grammar should remain lean enough for early concept work. Rigor is mandatory, but not every early concept slice needs the same weight of downstream planning structure.
+
 ## 3. Artifact Classes
 
 The document space contains three artifact classes.
@@ -74,16 +76,69 @@ Required header fields:
 - Related Artifacts
 - Status
 
+Conditionally required header field:
+- `Draft Mode` when `Status: draft`
+
 Allowed status values:
 - `draft`
 - `active`
 - `superseded`
 - `archived`
 
+`draft` may exist in two practical operating modes:
+- lightweight draft: early concept slice with bounded scope and limited trace obligations
+- full draft: normative concept draft expected to stabilize adjacent decisions
+
+Allowed `Draft Mode` values:
+- `lightweight`
+- `full`
+
 Every normative document must also contain:
 - explicit decisions or commitments
 - explicit open questions
 - explicit trace links to adjacent artifacts where relevant
+
+## 4.1 Lightweight concept mode
+
+The document space should explicitly allow a lightweight concept mode for early shaping work.
+
+This mode exists to keep concept development fast when the goal is to test one bounded decision or sharpen one local slice before the surrounding system model is fully stabilized.
+
+### 4.1.1 When lightweight mode is allowed
+
+Lightweight mode is appropriate when all of the following are true:
+- the topic is still bounded and exploratory
+- the artifact does not yet claim to be the final stable source of truth for a large combined model
+- downstream waves, sprints, or tickets would be premature
+- unresolved adjacent concepts are still expected
+
+### 4.1.2 Minimum requirements in lightweight mode
+
+Even in lightweight mode, a concept-oriented artifact must still include:
+- the shared prose metadata block
+- explicit `Draft Mode: lightweight`
+- explicit purpose and scope
+- explicit decisions or current recommendations
+- explicit open questions
+- explicit adjacent concept links where already known
+
+### 4.1.3 Reduced requirements in lightweight mode
+
+In lightweight mode, the artifact may intentionally defer:
+- full downstream delivery trace decomposition
+- exhaustive adjacent artifact references
+- broad implementation sequencing detail
+- full concept-set completeness claims outside the bounded slice
+
+The artifact should say so explicitly rather than implying missing work does not exist.
+
+### 4.1.4 Exit rule from lightweight mode
+
+An artifact should leave lightweight mode and behave as a full normative draft when one or more of the following become true:
+- it becomes the source of truth for a central system area
+- multiple adjacent concepts now depend on it
+- delivery planning starts to rely on it directly
+- governance, architecture, or cross-product contracts depend on its exact semantics
 
 ## 5. Traceability Rules
 
@@ -106,7 +161,7 @@ This applies to:
 - `concept-detail`
 - `concept-agentcenter`
 - `concept-workbench`
-- additive concept documents such as `konzept-add-*.md`
+- additive concept documents such as `concept-add-*.md`
 
 Concept QA is not satisfied by checking formatting, trace links, or internal plausibility alone. The review must explicitly test the concept against the mandatory checklist below.
 
@@ -194,6 +249,18 @@ Recommended overall judgment values:
 - needs structural rework
 
 The template should remain light enough for routine use, but rigid enough that concept quality does not depend on reviewer mood or memory.
+
+### 5.1.6 Review expectations for lightweight mode
+
+Lightweight mode does not remove concept QA. It narrows the expected completeness bar.
+
+Reviewers should evaluate lightweight concept artifacts against:
+- internal coherence of the bounded slice
+- consistency with already stable adjacent concepts
+- whether the artifact is honest about what is intentionally deferred
+- whether the slice is strong enough to justify later expansion
+
+Lightweight mode must not be used to hide structural gaps in topics that are already acting as central normative dependencies.
 
 ## 6. Artifact Definitions
 
