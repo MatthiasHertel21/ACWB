@@ -11,6 +11,8 @@ import type {
   ContextChunk,
   Fragment,
   ItemType,
+  JobRecord,
+  JobStatus,
   Priority,
   Project,
   ProjectItem,
@@ -32,6 +34,7 @@ interface ProjectWorkspace {
   artifacts: Artifact[];
   activeArtifactId: string | null;
   webSearchSessions: WebSearchSession[];
+  jobs: JobRecord[];
 }
 
 interface ProjectState {
@@ -100,6 +103,7 @@ function createWorkspace(project: Project): ProjectWorkspace {
     artifacts: [],
     activeArtifactId: null,
     webSearchSessions: [],
+    jobs: [],
   };
 }
 
@@ -118,6 +122,10 @@ function normalizeWorkspace(
   const activeThoughtStreamId = thoughtStreams.some((stream) => stream.id === rawWorkspace?.activeThoughtStreamId)
     ? rawWorkspace?.activeThoughtStreamId ?? thoughtStreams[0].id
     : thoughtStreams[0].id;
+  const jobs = (rawWorkspace?.jobs ?? []).map((job) => ({
+    ...job,
+    status: normalizeJobStatus(job.status),
+  }));
 
   return {
     project,
@@ -129,7 +137,15 @@ function normalizeWorkspace(
       ? rawWorkspace.activeArtifactId ?? null
       : null,
     webSearchSessions: rawWorkspace?.webSearchSessions ?? [],
+    jobs,
   };
+}
+
+function normalizeJobStatus(status: string | undefined): JobStatus {
+  if (status === 'queued' || status === 'running' || status === 'completed' || status === 'error') {
+    return status;
+  }
+  return 'running';
 }
 
 function buildProjectList(
@@ -335,6 +351,16 @@ function mergeServerState(prev: ProjectState, serverState: WorkspaceStateApi): P
         artifacts: localWorkspace?.artifacts ?? [],
         activeArtifactId: localWorkspace?.activeArtifactId ?? null,
         webSearchSessions: serverWorkspace.webSearchSessions,
+        jobs: serverWorkspace.jobs.map((job) => ({
+          id: job.id,
+          kind: job.kind,
+          status: normalizeJobStatus(job.status),
+          createdAt: job.createdAt,
+          updatedAt: job.updatedAt,
+          itemId: job.itemId ?? undefined,
+          sourceRevisionId: job.sourceRevisionId ?? undefined,
+          detail: job.detail,
+        })),
       },
       serverWorkspace.project,
     );
@@ -370,7 +396,7 @@ function toServerWorkspaceState(state: ProjectState): WorkspaceStateApi {
           thoughtStreams: workspace.thoughtStreams,
           activeThoughtStreamId: workspace.activeThoughtStreamId,
           webSearchSessions: workspace.webSearchSessions,
-          jobs: [],
+          jobs: workspace.jobs,
         },
       ]),
     ),
@@ -560,6 +586,43 @@ export function useProject() {
             : item,
         ),
       },
+    }));
+  }
+
+  function createJob(kind: string, itemId?: string, detail = ''): string {
+    const id = uid('job');
+    const now = new Date().toISOString();
+    const nextJob: JobRecord = {
+      id,
+      kind,
+      status: 'running',
+      createdAt: now,
+      updatedAt: now,
+      itemId,
+      detail,
+    };
+
+    withActiveWorkspace((workspace) => ({
+      ...workspace,
+      jobs: [nextJob, ...workspace.jobs].slice(0, 50),
+    }));
+
+    return id;
+  }
+
+  function updateJob(jobId: string, status: JobStatus, detail?: string) {
+    withActiveWorkspace((workspace) => ({
+      ...workspace,
+      jobs: workspace.jobs.map((job) =>
+        job.id === jobId
+          ? {
+              ...job,
+              status,
+              detail: detail ?? job.detail,
+              updatedAt: new Date().toISOString(),
+            }
+          : job,
+      ),
     }));
   }
 
@@ -830,6 +893,7 @@ export function useProject() {
   const includedItemTitles = includedItems.map((item) => item.title);
   const acceptedClaims = activeWorkspace.claims.filter((claim) => claim.reviewState === 'accepted');
   const activeArtifact = activeWorkspace.artifacts.find((artifact) => artifact.id === activeWorkspace.activeArtifactId) ?? null;
+  const jobs = activeWorkspace.jobs;
 
   const projectList = state.projectList.map((entry) => {
     const workspace = state.workspacesByProjectId[entry.id];
@@ -870,6 +934,7 @@ export function useProject() {
     activeArtifactId: activeWorkspace.activeArtifactId,
     activeArtifact,
     webSearchSessions: activeWorkspace.webSearchSessions,
+    jobs,
     includedItems,
     includedItemTexts,
     includedItemTitles,
@@ -882,6 +947,8 @@ export function useProject() {
     setItemPriority,
     removeItem,
     updateItemDerivedForms,
+    createJob,
+    updateJob,
     addChatTurn,
     clearChatHistory,
     newThoughtStream,
