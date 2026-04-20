@@ -41,6 +41,12 @@ except Exception:
     PDF_AVAILABLE = False
 
 try:
+    import pypdfium2 as _pdfium
+    PDF_OCR_AVAILABLE = True
+except Exception:
+    PDF_OCR_AVAILABLE = False
+
+try:
     from docx import Document as _DocxDocument
     DOCX_AVAILABLE = True
 except Exception:
@@ -1874,7 +1880,29 @@ def _extract_text(data: bytes, mime_type: str, filename: str) -> str:
     import io
     if mime_type == "application/pdf" and PDF_AVAILABLE:
         try:
-            return _pdf_extract_text(io.BytesIO(data)) or ""
+            text = (_pdf_extract_text(io.BytesIO(data)) or "").strip()
+            if text:
+                return text
+        except Exception:
+            pass
+    if mime_type == "application/pdf" and PDF_OCR_AVAILABLE and TESSERACT_AVAILABLE:
+        try:
+            pdf = _pdfium.PdfDocument(io.BytesIO(data))
+            page_texts: list[str] = []
+            for page_index in range(len(pdf)):
+                page = pdf[page_index]
+                bitmap = page.render(scale=2)
+                try:
+                    image = bitmap.to_pil()
+                    text = _pytesseract.image_to_string(image).strip()
+                    if text:
+                        page_texts.append(text)
+                finally:
+                    bitmap.close()
+                    page.close()
+            combined = "\n\n".join(page_texts).strip()
+            if combined:
+                return combined
         except Exception:
             pass
     if mime_type == "application/vnd.openxmlformats-officedocument.wordprocessingml.document" and DOCX_AVAILABLE:
