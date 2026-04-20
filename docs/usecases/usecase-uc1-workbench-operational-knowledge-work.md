@@ -5,7 +5,7 @@ Scope: workbench
 
 ## Purpose
 
-This use case defines the normal Workbench operational mode for assistant-supported knowledge work, ranging from quick context-aware interaction to structured deliverable creation.
+This use case defines the normal Workbench operational mode for assistant-supported knowledge work, ranging from quick context-aware interaction to structured artifact creation.
 
 ## Goal
 
@@ -25,28 +25,28 @@ User performs useful operational work inside Workbench without requiring AgentCe
 
 ## Trigger
 
-User asks a question, starts drafting, or initiates structured deliverable work inside Workbench.
+User asks a question, starts drafting, or initiates structured artifact work inside Workbench.
 
 ## Main Flow
 
 1. User starts an assistant interaction in Workbench.
 2. Assistant assembles relevant personal working context and project knowledge.
-3. Assistant returns an answer, draft, structure suggestion, or deliverable refinement.
+3. Assistant returns an answer, draft, structure suggestion, or artifact refinement.
 4. User iterates with the assistant.
-5. Result is shown and may be stored in project context or as a deliverable.
+5. Result is shown and may be stored in project context or as an artifact.
 
 ## Variants and Failure Cases
 
 - Context is too weak or fragmented, so assistant asks clarifying questions.
 - Output definitions are available, so structure suggestions become more explicit.
-- Deliverable review is skipped for low-friction work.
+- Artifact review is skipped for low-friction work.
 - Local model or context limitations reduce output quality.
 
 ## Acceptance Criteria
 
 - User can receive a useful response without AgentCenter dependency.
 - Personal and project context are applied where relevant.
-- Structured deliverables can be created and refined iteratively.
+- Structured artifacts can be created and refined iteratively.
 - Result can be stored in operational work context.
 
 ## Test Data
@@ -54,7 +54,7 @@ User asks a question, starts drafting, or initiates structured deliverable work 
 - sample personal working context
 - sample project context
 - one lightweight question
-- one structured deliverable scenario such as report or concept draft
+- one structured artifact scenario such as report or concept draft
 
 ## Manual Verification
 
@@ -67,7 +67,7 @@ User asks a question, starts drafting, or initiates structured deliverable work 
 ## Automation Path
 
 - context assembly tests for personal and project inputs
-- deliverable creation flow tests
+- artifact creation flow tests
 - persistence tests for storing results in project context
 
 ## Related Concepts

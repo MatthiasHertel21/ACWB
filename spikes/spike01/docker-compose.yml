@@ -1,0 +1,37 @@
+services:
+  server:
+    build:
+      context: ./app/server
+      dockerfile: Dockerfile
+    container_name: spike02-server
+    ports:
+      - "8010:8010"
+    environment:
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      SEARXNG_BASE_URL: ${SEARXNG_BASE_URL:-http://searxng:8080}
+    volumes:
+      - server_chroma_data:/app/data/chroma
+    depends_on:
+      - searxng
+
+  web:
+    build:
+      context: ./app/web
+      dockerfile: Dockerfile
+      args:
+        VITE_API_BASE_URL: ${VITE_API_BASE_URL:-}
+    container_name: spike02-web
+    depends_on:
+      - server
+    ports:
+      - "4173:80"
+
+  searxng:
+    image: searxng/searxng:latest
+    container_name: spike02-searxng
+    ports:
+      - "8888:8080"
+
+volumes:
+  server_chroma_data:

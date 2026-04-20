@@ -216,6 +216,14 @@ Delivery and planning layer: roadmap, waves, sprints, tickets, features, polish,
 
 Reference layer: best practices and competition analysis in [docs/reference/](/home/ga/fb1/agentcenter/docs/reference/).
 
+Current thematic comparative best-practice inputs are maintained in:
+- [docs/reference/best-practices/best-practices-features.md](/home/ga/fb1/agentcenter/docs/reference/best-practices/best-practices-features.md)
+- [docs/reference/best-practices/best-practices-usecases.md](/home/ga/fb1/agentcenter/docs/reference/best-practices/best-practices-usecases.md)
+- [docs/reference/best-practices/best-practices-ui-ux.md](/home/ga/fb1/agentcenter/docs/reference/best-practices/best-practices-ui-ux.md)
+- [docs/reference/best-practices/best-practices-concept-integration.md](/home/ga/fb1/agentcenter/docs/reference/best-practices/best-practices-concept-integration.md)
+
+These files are not normative concept sources. They are the current comparative input layer from which future concept refinements, feature directions, and use-case additions should be extracted.
+
 Appendix: glossary and predecessor analysis in [docs/appendix/](/home/ga/fb1/agentcenter/docs/appendix/).
 
 ## 11. Risks and Mitigations

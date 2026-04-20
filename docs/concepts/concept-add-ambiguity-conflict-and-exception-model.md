@@ -18,6 +18,9 @@ Related Artifacts:
 - [usecase-uc13-claim-review-workspace.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc13-claim-review-workspace.md)
 - [usecase-uc14-claim-aware-answer-explanation.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc14-claim-aware-answer-explanation.md)
 - [usecase-uc15-claim-contradiction-and-tension-handling.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc15-claim-contradiction-and-tension-handling.md)
+- [usecase-uc19-cross-source-research-synthesis.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc19-cross-source-research-synthesis.md)
+- [usecase-uc20-meeting-capture-to-structured-project-update.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc20-meeting-capture-to-structured-project-update.md)
+- [usecase-uc21-automation-escalation-from-lightweight-flow-to-governed-execution.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc21-automation-escalation-from-lightweight-flow-to-governed-execution.md)
 - [features.md](/home/ga/fb1/agentcenter/docs/delivery/features.md)
 - [roadmap.md](/home/ga/fb1/agentcenter/docs/delivery/roadmap.md)
 
@@ -304,6 +307,11 @@ Wave one should not require:
 4. Capability Concierge Routing should map ambiguous and exceptional routing outcomes into this shared model.
 5. Transition and Invocation should expose clarification, escalation, and block outcomes using this model's semantics.
 6. Governance should attach review and approval consequences to these conditions according to risk class.
+
+The newer candidate use cases sharpen where these semantics matter first:
+- cross-source research synthesis needs explicit ambiguity preservation and evidence-basis visibility before durable outputs are created
+- meeting capture to structured project update needs ambiguity and contradiction handling before inferred project updates are accepted
+- automation escalation needs clear separation between ambiguity, denial, approval-required, and operational failure so escalation remains legible
 
 ## 14. Open Questions
 

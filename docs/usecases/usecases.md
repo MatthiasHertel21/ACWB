@@ -75,3 +75,39 @@ The next documentation step is to expand each core use case into a full use case
 - automation path
 - test data expectations
 - related concepts and features
+
+## Additional Workbench Claim Use Cases
+
+The following use cases extend the initial calibration set with claim-aware Workbench behaviors that are now concept-backed and spike-backed.
+
+| ID | Title | Priority | Status | Primary Scope | Detail File |
+|---|---|---|---|---|---|
+| UC13 | Claim Review Workspace | P1 | draft | workbench | [usecase-uc13-claim-review-workspace.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc13-claim-review-workspace.md) |
+| UC14 | Claim-Aware Answer Explanation | P1 | draft | workbench | [usecase-uc14-claim-aware-answer-explanation.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc14-claim-aware-answer-explanation.md) |
+| UC15 | Claim Contradiction and Tension Handling | P1 | draft | workbench | [usecase-uc15-claim-contradiction-and-tension-handling.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc15-claim-contradiction-and-tension-handling.md) |
+
+These use cases should shape claim-focused Wave 1 planning and any follow-up spike work around claim generation quality, evaluation, linking, and traceability.
+
+## Additional Optional Zakira Integration Use Cases
+
+The following use cases extend the document space with optional Zakira integration behaviors. They do not change the baseline two-product thesis. They define how an independent personal context-and-activity product may exchange bounded context, result-loop updates, and structured-work escalation paths with Workbench and, where needed, AgentCenter.
+
+| ID | Title | Priority | Status | Primary Scope | Detail File |
+|---|---|---|---|---|---|
+| UC16 | Zakira Context Handoff Into Workbench | P2 | draft | cross-product | [usecase-uc16-zakira-context-handoff-into-workbench.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc16-zakira-context-handoff-into-workbench.md) |
+| UC17 | Zakira Result Loop and Open Follow-Up Sync | P2 | draft | cross-product | [usecase-uc17-zakira-result-loop-and-open-follow-up-sync.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc17-zakira-result-loop-and-open-follow-up-sync.md) |
+| UC18 | Zakira-Guided Escalation Into Structured or Governed Work | P2 | draft | cross-product | [usecase-uc18-zakira-guided-escalation-into-structured-or-governed-work.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc18-zakira-guided-escalation-into-structured-or-governed-work.md) |
+
+These use cases should remain optional and should only enter delivery planning where Zakira integration is in scope.
+
+## Additional Comparative Candidate Use Cases
+
+The following use cases are newly prioritized candidate additions derived from the comparative best-practice extraction in [docs/reference/best-practices/best-practices-usecases.md](/home/ga/fb1/agentcenter/docs/reference/best-practices/best-practices-usecases.md). They are concrete enough to shape concept refinement and early planning, but they should only move into active delivery scope when their supporting concepts are stable.
+
+| ID | Title | Priority | Status | Primary Scope | Detail File |
+|---|---|---|---|---|---|
+| UC19 | Cross-Source Research Synthesis | P1 | draft | workbench | [usecase-uc19-cross-source-research-synthesis.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc19-cross-source-research-synthesis.md) |
+| UC20 | Meeting Capture to Structured Project Update | P1 | draft | workbench | [usecase-uc20-meeting-capture-to-structured-project-update.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc20-meeting-capture-to-structured-project-update.md) |
+| UC21 | Automation Escalation from Lightweight Flow to Governed Execution | P1 | draft | cross-product | [usecase-uc21-automation-escalation-from-lightweight-flow-to-governed-execution.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc21-automation-escalation-from-lightweight-flow-to-governed-execution.md) |
+
+These use cases should sharpen the next concept pass around context packages, artifact-centered work, capture-to-structure loops, and the boundary between lightweight automation and governed capability execution.

@@ -31,12 +31,12 @@ User begins open-ended ideation, hypothesis testing, or exploratory thinking.
 1. User enters Exploration Mode and starts open-ended interaction with the assistant.
 2. Assistant supports exploration, questioning, reframing, and comparison without forcing structure.
 3. System passively detects patterns, fragments, and structural signals.
-4. User may explicitly convert parts of the exploration into structured artifacts, deliverables, use cases, or promotion candidates.
+4. User may explicitly convert parts of the exploration into structured artifacts, use cases, or promotion candidates.
 
 ## Variants and Failure Cases
 
 - User keeps the interaction entirely exploratory and never converts anything.
-- User converts one fragment into a structured deliverable or use case.
+- User converts one fragment into a structured artifact or use case.
 - User explicitly invokes AgentCenter for a governed step.
 - System surfaces pattern hints too aggressively and creates friction.
 
@@ -55,7 +55,7 @@ User begins open-ended ideation, hypothesis testing, or exploratory thinking.
 
 ## Manual Verification
 
-1. Start an exploratory conversation with no predefined deliverable.
+1. Start an exploratory conversation with no predefined artifact target.
 2. Verify that the assistant helps exploration without enforcing structure.
 3. Verify that structural suggestions remain passive and non-intrusive.
 4. Convert part of the exploration into a structured artifact.

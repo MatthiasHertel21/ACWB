@@ -41,6 +41,26 @@ Every feature entry should answer these questions:
 - promotion suggestions and reusable asset intake
 - AgentCenter reusable capability governance surfaces
 
+## Comparative Candidate Directions
+
+The following feature directions are newly prioritized from the comparative best-practice extraction in [docs/reference/best-practices/best-practices-features.md](/home/ga/fb1/agentcenter/docs/reference/best-practices/best-practices-features.md). They are not all delivery commitments, but they should shape feature clustering and sequencing.
+
+- adaptive intelligence modes behind one coherent Workbench and AgentCenter surface
+- answer-first outputs with inspectable provenance and secondary metadata
+- Project-scoped continuity and memory as a baseline user experience
+- one authoring surface for multiple Artifact output classes
+- automation entry ladder from lightweight flow to governed execution
+- graph, lineage, and topology as projection surfaces rather than baseline source objects
+- first-class publishable or deployable Artifact outcomes
+- typed integration surfaces for cross-tool continuity and reusable execution
+
+## Near-Term Feature Implications
+
+- Wave 1 should prioritize answer-first, evidence-aware, project-scoped flows over broad graph or canvas ambitions.
+- Wave 1 should preserve one coherent assistant surface while differentiating low-friction and governed paths by behavior rather than by separate user tooling.
+- Wave 2 should expand Artifact-centered authoring, publishable outputs, and automation escalation patterns.
+- Later waves may broaden projection surfaces, richer integration contracts, and stronger multi-mode execution experiences once the object and governance model is stable.
+
 ## Relationship to Use Cases
 
 Feature descriptions should reference the use cases they support, but they should not restate entire scenario flows, preconditions, or test matrices. The use case layer remains the canonical source for implementation tracking and verification logic.

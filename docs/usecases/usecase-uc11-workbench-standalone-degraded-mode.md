@@ -32,7 +32,7 @@ Workbench remains fully functional for structured daily work when AgentCenter ca
 ## Main Flow
 
 1. User opens Workbench. The system detects AgentCenter unavailability and enters standalone mode silently — no setup, no restart.
-2. User accesses all operational work context: projects, sessions, graphs, deliverables, and artifacts — all remain fully accessible and editable.
+2. User accesses all operational work context: projects, work sessions, artifacts, and derived inspection views such as graphs — all remain fully accessible and editable.
 3. User interacts with the local assistant for drafting, questioning, reframing, and iterative refinement.
 4. User attempts to invoke a governed capability that requires AgentCenter.
 5. Workbench returns a clear, non-blocking message: the specific capability is unavailable. The user continues working without any context loss.
@@ -48,7 +48,7 @@ Workbench remains fully functional for structured daily work when AgentCenter ca
 
 These criteria must be satisfied before any wave that introduces deep cross-product dependency is considered complete:
 
-1. All operational artifacts — projects, sessions, graphs, deliverables — remain fully accessible and editable in standalone mode.
+1. All operational work objects and views — projects, work sessions, artifacts, and derived inspection views such as graphs — remain fully accessible and editable in standalone mode.
 2. Cross-product capability invocations produce a clear, non-blocking user message. No crash, no unrecoverable state, no data loss.
 3. No work context is lost when AgentCenter drops during an active session.
 4. Local assistant interaction functions at full quality without AgentCenter dependency.
@@ -57,14 +57,14 @@ These criteria must be satisfied before any wave that introduces deep cross-prod
 
 ## Test Data
 
-- Active project with multiple open deliverables.
+- Active project with multiple open artifacts.
 - A Workbench session with recent assistant interaction history.
-- One governed capability invocation scenario (e.g. invoking an AgentCenter-managed agent from a deliverable review context).
+- One governed capability invocation scenario (e.g. invoking an AgentCenter-managed capability from an artifact review context).
 - A reconnection scenario: AgentCenter unavailable for 10 minutes, then restored while the session is active.
 
 ## Manual Verification
 
-1. Disable or block AgentCenter. Open Workbench and verify that projects, artifacts, and deliverables are fully accessible.
+1. Disable or block AgentCenter. Open Workbench and verify that projects, work sessions, artifacts, and derived inspection views remain fully accessible.
 2. Start a local assistant interaction. Verify it completes normally without any dependency on AgentCenter.
 3. Trigger a governed capability invocation. Verify the error is clear, non-blocking, and the open artifact is unchanged.
 4. Re-enable AgentCenter. Verify that cross-product features resume without re-setup or page reload.

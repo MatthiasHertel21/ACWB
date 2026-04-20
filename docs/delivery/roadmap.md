@@ -34,3 +34,28 @@ The first bounded Workbench V01 scope should therefore enter planning here throu
 - Workbench and AgentCenter boundaries stay explicit in implementation.
 - First cross-product execution path is operational and traceable.
 - Use cases, features, and delivery artifacts become the active planning backbone.
+
+## Comparative Direction Adjustments
+
+The following roadmap refinements are informed by the prioritized comparative candidates in:
+
+- [docs/reference/best-practices/best-practices-features.md](/home/ga/fb1/agentcenter/docs/reference/best-practices/best-practices-features.md)
+- [docs/reference/best-practices/best-practices-usecases.md](/home/ga/fb1/agentcenter/docs/reference/best-practices/best-practices-usecases.md)
+- [docs/reference/best-practices/best-practices-ui-ux.md](/home/ga/fb1/agentcenter/docs/reference/best-practices/best-practices-ui-ux.md)
+
+### Wave 1 emphasis refinement
+
+- strengthen project-scoped continuity, answer-first research and synthesis, and low-friction capture-to-structure flows
+- keep governed escalation explicit and traceable, but reachable from lightweight operational work
+- favor calm, progressive, evidence-aware surfaces over broad surface proliferation
+
+### Wave 2 emphasis refinement
+
+- expand Artifact-centered authoring into richer publishable and deployable output classes
+- deepen automation escalation patterns and reusable execution contracts
+- broaden structured project update loops from meetings, research, and operational work
+
+### Wave 3 emphasis refinement
+
+- broaden projection surfaces such as topology, lineage, and canvas-oriented inspection where backed by stable source objects
+- strengthen extensibility, integration breadth, and richer multi-mode collaboration once the baseline governance and object model are proven

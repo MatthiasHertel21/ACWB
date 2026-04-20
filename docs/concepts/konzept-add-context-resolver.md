@@ -350,13 +350,13 @@ Expected resolution behavior:
 - include prior Artifacts only when they help continuity or prevent duplication
 - produce stronger guardrails and source-basis rationale than Project Chat
 
-### 12.3 Artifact Worker revises a deliverable
+### 12.3 Artifact Worker revises an artifact draft
 
 Example request shape:
 - consumer type: `artifact-worker`
 - intent: `revise`
 - target type: `artifact`
-- target ref: current deliverable
+- target ref: current artifact draft
 - allowed sources: `project_items | shared_contexts | goals | artifacts`
 - depth: `focused`
 - budget: `medium`

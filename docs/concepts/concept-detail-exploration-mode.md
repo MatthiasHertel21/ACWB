@@ -45,7 +45,7 @@ This document is not the source of truth for cross-product execution contracts, 
 
 Exploration Mode is a low-friction, assistant-first interaction space in Workbench that feels stateless at entry but can evolve into a stateful work context when the user decides to structure it.
 
-Its purpose is to let users think, test hypotheses, change direction, and work with unfinished material without project setup, deliverable setup, or governance pressure at the point of ideation.
+Its purpose is to let users think, test hypotheses, change direction, and work with unfinished material without project setup, artifact setup, or governance pressure at the point of ideation.
 
 The core rule is:
 
@@ -55,7 +55,7 @@ The core rule is:
 
 Exploration Mode is the default surface for starting work when the user does not yet know the right structure.
 
-The user should not have to start by creating a project, deliverable, or formal artifact. The interface should center the dialogue with optional supporting layers rather than mandatory work objects.
+The user should not have to start by creating a project, a delivery-ready artifact, or another formal artifact. The interface should center the dialogue with optional supporting layers rather than mandatory work objects.
 
 Expected visible layers:
 - primary dialogue surface
@@ -65,7 +65,7 @@ Expected visible layers:
 
 These secondary layers must stay visible enough to be discoverable but passive enough to avoid structural pressure.
 
-Exploration should also support inline assistance at the point of work rather than only through one central chat turn. The assistant may operate on a selected fragment, an emerging deliverable section, or another scoped piece of visible work when the interaction stays local, reversible, and non-disruptive.
+Exploration should also support inline assistance at the point of work rather than only through one central chat turn. The assistant may operate on a selected fragment, an emerging artifact section, or another scoped piece of visible work when the interaction stays local, reversible, and non-disruptive.
 
 ## Background System Behavior
 
@@ -87,7 +87,7 @@ Permitted system behavior:
 - inline rewrite, summarize, extract, or improve actions on explicit user selection
 
 Forbidden default behavior:
-- automatic deliverable creation
+- automatic structured artifact creation
 - automatic promotion candidate creation
 - automatic learning transfer
 - implicit AgentCenter invocation
@@ -104,10 +104,10 @@ User selects a fragment and turns it into a structured seed such as a use case, 
 2. Pattern hint to draft
 The system may suggest that a recurring pattern could be structured, but the user decides whether to ignore or accept that transition.
 
-3. Exploration to deliverable
+3. Exploration to structured artifact
 The user may request a structured output. The system then proposes a target structure and extracts relevant content into a formal artifact.
 
-When the user asks for an answer, brief, summary, or draft that is clearly heading toward durable work, the default transition should prefer answer-first deliverable behavior: return a useful answer immediately, but materialize it as an editable draft artifact rather than disposable chat text.
+When the user asks for an answer, brief, summary, or draft that is clearly heading toward durable work, the default transition should prefer answer-first artifact behavior: return a useful answer immediately, but materialize it as an editable draft artifact rather than disposable chat text.
 
 4. Exploration to promotion candidate
 The user may explicitly mark reusable work as a candidate for governed reuse across projects. This transition must require an explicit user action and a separate confirmation step before a Promotion Candidate is created.
@@ -120,7 +120,7 @@ Within Workbench, thought streams may still persist across sessions and later co
 
 ## Data Model Implication
 
-Exploration should not directly create deliverables.
+Exploration should not directly create structured artifacts.
 
 The primary exploration object should be a lightweight thought stream with optional fragments and optional pattern hints.
 
@@ -129,7 +129,7 @@ Recommended object roles:
 - `fragment`: a user-selected or system-detected excerpt that may later be reused
 - `pattern hint`: a non-binding structural observation
 
-Formal work objects such as deliverables, use cases, concepts, or promotion candidates should only arise through explicit transitions.
+Formal work objects such as artifacts, use cases, concepts, or promotion candidates should only arise through explicit transitions.
 
 The baseline thought-stream object may carry lightweight continuity state such as rolling summaries, pinned fragments, or open questions when those improve ongoing thinking. These aids remain subordinate to the thought stream and do not turn it into a reusable governed object.
 

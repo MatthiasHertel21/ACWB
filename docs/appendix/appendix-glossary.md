@@ -20,7 +20,7 @@ The execution-facing mediation layer in AgentCenter that selects the governed ex
 
 ## Deliverable
 
-A user-facing output object in Workbench.
+A user-facing delivery-oriented artifact or artifact state in Workbench. It is product language, not a separate canonical top-level object beside Artifact.
 
 ## Exploration Mode
 

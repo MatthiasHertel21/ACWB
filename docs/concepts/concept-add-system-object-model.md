@@ -16,6 +16,9 @@ Related Artifacts:
 - [step-01-project-context-core.md](/home/ga/fb1/agentcenter/spikes/spike01/docs/steps/step-01-project-context-core.md)
 - [step-02-claim-function-probe.md](/home/ga/fb1/agentcenter/spikes/spike01/docs/steps/step-02-claim-function-probe.md)
 - [step-03-chat-to-artifact-generation.md](/home/ga/fb1/agentcenter/spikes/spike01/docs/steps/step-03-chat-to-artifact-generation.md)
+- [usecase-uc19-cross-source-research-synthesis.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc19-cross-source-research-synthesis.md)
+- [usecase-uc20-meeting-capture-to-structured-project-update.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc20-meeting-capture-to-structured-project-update.md)
+- [usecase-uc21-automation-escalation-from-lightweight-flow-to-governed-execution.md](/home/ga/fb1/agentcenter/docs/usecases/usecase-uc21-automation-escalation-from-lightweight-flow-to-governed-execution.md)
 - [features.md](/home/ga/fb1/agentcenter/docs/delivery/features.md)
 - [roadmap.md](/home/ga/fb1/agentcenter/docs/delivery/roadmap.md)
 
@@ -58,6 +61,16 @@ The canonical system object model should preserve that shape.
 6. Review and approval must be modeled as explicit objects, not as hidden status flags scattered across unrelated records.
 7. Execution and learning traces must be reconstructible from stable objects and references.
 8. Spike-local shortcuts must inform the model, but must not be copied into the canonical model without restatement.
+
+## 3.1 Reference-Informed Implications
+
+Recent comparative best-practice extraction reinforces several directions that are already compatible with this object model and should therefore be treated as strengthening evidence rather than as a reason to widen the object set.
+
+- cross-source research synthesis supports Context Package as a first-class trace object and Artifact as the durable output boundary
+- meeting capture to structured project update supports Context Item as the intake baseline and Goal, Artifact, and Review Task as the right target objects for accepted structure
+- automation escalation supports keeping lightweight operational work in Workbench while using Context Package, Execution Envelope, Result Package, and Execution Lineage Record for governed transition paths
+
+These implications support a lean object model with stronger trace objects and clearer transitions, not a broader set of baseline top-level objects.
 
 ## 4. Object Categories
 

@@ -75,7 +75,7 @@ The target architecture should support roughly 10,000 users through service sizi
 ### 10.1 Wave-one mandatory set
 
 Output types:
-- text and Markdown deliverables
+- text and Markdown artifacts for delivery-oriented work
 - structured JSON and CSV outputs
 - file references and downloadable documents
 

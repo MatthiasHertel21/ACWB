@@ -20,7 +20,7 @@ Relevant weaknesses not carried forward:
 Relevant strengths carried forward:
 - operational work context modeling
 - graph-enhanced knowledge work
-- artifact and deliverable orientation
+- artifact-centered work with strong delivery orientation
 - explicit governance patterns
 
 Relevant weaknesses not carried forward:
