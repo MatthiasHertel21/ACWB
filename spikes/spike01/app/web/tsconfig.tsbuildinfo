@@ -1,0 +1,1 @@
+{"root":["./src/App.tsx","./src/api.ts","./src/main.tsx","./src/mockData.ts","./src/types.ts","./src/useProject.ts","./src/vite-env.d.ts","./src/components/ArtifactsPanel.tsx","./src/components/ChatPanel.tsx","./src/components/ClaimsPanel.tsx","./src/components/LLMConfigBar.tsx","./src/components/ProjectPanel.tsx","./src/components/WebSearchPanel.tsx"],"version":"5.9.3"}
